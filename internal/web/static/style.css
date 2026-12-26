@@ -178,6 +178,21 @@ p { margin: 0 0 .8em; }
 .notice-warn { background: var(--warn-bg); }
 .notice ul { margin: 0; padding-left: 1.2em; }
 .notice p:last-child { margin: 0; }
+.notice-flash { display: flex; align-items: center; justify-content: space-between; gap: 12px; transition: opacity .2s, transform .2s; }
+.notice-flash.leaving { opacity: 0; transform: translateY(-6px); }
+.notice-close {
+  position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px;
+  border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer;
+}
+.notice-close:hover { color: var(--text); background: rgb(0 0 0 / 6%); }
+/* A thin ring drains over 5 seconds; hovering pauses it. */
+.countdown { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.countdown circle {
+  fill: none; stroke: var(--moss); stroke-width: 2; stroke-linecap: round; opacity: .7;
+  stroke-dasharray: 88; stroke-dashoffset: 0; animation: countdown 5s linear forwards;
+}
+.notice-flash:hover .countdown circle, .notice-flash:focus-within .countdown circle { animation-play-state: paused; }
+@keyframes countdown { to { stroke-dashoffset: 88; } }
 .undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 /* Search and filters */

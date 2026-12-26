@@ -46,8 +46,8 @@
   </div>
 </header>
 <main class="wrap">
-  {{if .Flash}}<p class="notice notice-ok" role="status">{{.Flash}}</p>{{end}}
-  {{if .Error}}<p class="notice notice-error" role="alert">{{.Error}}</p>{{end}}
+  {{if .Flash}}<div class="notice notice-ok notice-flash" role="status" data-autodismiss><span>{{.Flash}}</span><button class="notice-close" type="button" data-dismiss aria-label="Dismiss"><svg class="countdown" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/></svg><span aria-hidden="true">×</span></button></div>{{end}}
+  {{if .Error}}<div class="notice notice-error notice-flash" role="alert"><span>{{.Error}}</span><button class="notice-close" type="button" data-dismiss aria-label="Dismiss"><span aria-hidden="true">×</span></button></div>{{end}}
   {{template "content" .}}
 </main>
 <footer class="wrap footer muted small">Cookbook {{.Version}}</footer>

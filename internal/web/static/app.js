@@ -5,6 +5,24 @@
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 
   document.addEventListener("DOMContentLoaded", () => {
+    // Messages: close with the ×; "saved" ones also go after 5 seconds. Drop them
+    // from the address so a reload doesn't show them again.
+    const url = new URL(location.href);
+    if (url.searchParams.has("flash") || url.searchParams.has("error")) {
+      url.searchParams.delete("flash");
+      url.searchParams.delete("error");
+      history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
+    }
+    const dismiss = (n) => {
+      n.classList.add("leaving");
+      setTimeout(() => n.remove(), 220);
+    };
+    $$("[data-dismiss]").forEach((b) => b.addEventListener("click", () => dismiss(b.closest(".notice"))));
+    $$("[data-autodismiss]").forEach((n) => {
+      const ring = $(".countdown circle", n);
+      if (ring) ring.addEventListener("animationend", () => dismiss(n));
+    });
+
     // Theme: follow the system until someone picks; then remember it.
     const root = document.documentElement;
     $$("[data-theme-toggle]").forEach((b) => b.addEventListener("click", () => {
