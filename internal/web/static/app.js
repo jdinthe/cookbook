@@ -77,6 +77,23 @@
       }));
     });
 
+    // Fold long headnotes; short ones stay as they are.
+    $$("[data-collapse]").forEach((box) => {
+      const text = $(".headnote-text", box);
+      const more = $(".show-more", box);
+      box.classList.add("collapsed");
+      if (text.scrollHeight <= text.clientHeight + 24) { // fits in about four lines: don't fold
+        box.classList.remove("collapsed");
+        return;
+      }
+      more.hidden = false;
+      more.addEventListener("click", () => {
+        const open = box.classList.toggle("collapsed") === false;
+        more.textContent = open ? "Show less" : "Show more";
+        more.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    });
+
     // Cross off ingredients while cooking.
     $$("[data-checklist] li").forEach((li) => li.addEventListener("click", () => li.classList.toggle("done")));
 

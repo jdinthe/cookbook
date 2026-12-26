@@ -40,7 +40,7 @@
   </figure>
   {{end}}
 
-  {{with .Description}}<p class="headnote">{{.}}</p>{{end}}
+  {{with .Description}}<div class="headnote" data-collapse><div class="headnote-text">{{.}}</div><button class="show-more" type="button" aria-expanded="false" hidden>Show more</button></div>{{end}}
 
   <div class="recipe-body">
     <section class="ingredients">
