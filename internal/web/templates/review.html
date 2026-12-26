@@ -3,18 +3,34 @@
 <div class="page-head">
   <h1>Needs review</h1>
   <p class="muted">Imported recipes wait here until someone checks them against the PDF and saves them.</p>
-  {{if .Ready}}
-  <form method="post" action="/review/save-all" class="save-all" data-confirm="Save {{plural .Ready "recipe" "recipes"}} without reviewing them? Anything that looks like a duplicate stays here.">
-    <button class="button" type="submit">Save all {{.Ready}} ready</button>
-    <span class="muted small">Skips review. Likely duplicates stay here.</span>
-  </form>
+  {{if or .Ready .Dups .Failed}}
+  <div class="save-all">
+    {{if .Ready}}
+    <form method="post" action="/review/save-all" data-confirm="Save {{plural .Ready "recipe" "recipes"}} without reviewing them? Anything that looks like a duplicate stays here.">
+      <button class="button" type="submit">Save all {{.Ready}} ready</button>
+    </form>
+    {{end}}
+    {{if .Dups}}
+    <form method="post" action="/review/discard" data-confirm="Discard {{plural .Dups "likely duplicate" "likely duplicates"}}? You can restore them from Recently deleted for 30 days.">
+      <input type="hidden" name="which" value="duplicates">
+      <button class="button button-danger" type="submit">Discard {{.Dups}} {{if eq .Dups 1}}duplicate{{else}}duplicates{{end}}</button>
+    </form>
+    {{end}}
+    {{if .Failed}}
+    <form method="post" action="/review/discard" data-confirm="Discard {{plural .Failed "failed import" "failed imports"}}? You can restore them from Recently deleted for 30 days.">
+      <input type="hidden" name="which" value="failed">
+      <button class="button button-danger" type="submit">Discard {{.Failed}} failed</button>
+    </form>
+    {{end}}
+  </div>
   {{end}}
 </div>
 {{if .Drafts}}
 <ul class="list" role="list">
   {{range .Drafts}}
   <li class="list-row">
-    <span class="state state-{{.ImportState}}">{{if eq .ImportState "queued"}}Waiting{{else if eq .ImportState "reading"}}Reading…{{else if eq .ImportState "failed"}}Failed{{else}}Ready{{end}}</span>
+    {{$dup := and (eq .ImportState "ready") .ImportError}}
+    <span class="state state-{{if $dup}}duplicate{{else}}{{.ImportState}}{{end}}">{{if eq .ImportState "queued"}}Waiting{{else if eq .ImportState "reading"}}Reading…{{else if eq .ImportState "failed"}}Failed{{else if $dup}}Duplicate?{{else}}Ready{{end}}</span>
     <span class="list-main">
       {{if eq .ImportState "ready" ""}}<a href="/recipes/{{.ID}}/edit"><strong>{{.Name}}</strong>{{if .Authors}} <span class="muted">by {{.Byline}}</span>{{end}}</a>
       {{else}}<strong>{{.Name}}</strong>{{end}}
@@ -24,7 +40,10 @@
     <form method="post" action="/recipes/{{.ID}}/retry"><button class="button button-quiet" type="submit">Try again</button></form>
     <a class="button button-quiet" href="/recipes/{{.ID}}/edit">Fill in by hand</a>
     {{else if eq .ImportState "ready" ""}}
-    <a class="button" href="/recipes/{{.ID}}/edit">Review</a>
+    <a class="button{{if $dup}} button-quiet{{end}}" href="/recipes/{{.ID}}/edit">Review</a>
+    {{end}}
+    {{if ne .ImportState "reading"}}
+    <form method="post" action="/recipes/{{.ID}}/delete"><button class="icon-button icon-danger" type="submit" title="Discard" aria-label="Discard {{.Name}}">✕</button></form>
     {{end}}
   </li>
   {{end}}

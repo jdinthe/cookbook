@@ -375,3 +375,62 @@ func multipartPDFs(t *testing.T, files map[string][]byte) (io.Reader, string) {
 	mw.Close()
 	return &b, mw.FormDataContentType()
 }
+
+func TestDiscardDrafts(t *testing.T) {
+	e := newEnv(t, "Sam")
+	ctx := t.Context()
+	upload := func(name string) {
+		body, ctype := multipartPDFs(t, map[string][]byte{name: []byte("%PDF-1.7")})
+		req := httptest.NewRequest("POST", "/import", body)
+		req.Header.Set("Content-Type", ctype)
+		e.do(req)
+	}
+	// Three uploads that all read as the same recipe. Save the first; the
+	// second is then a likely duplicate, and the third is marked failed.
+	upload("a.pdf")
+	upload("b.pdf")
+	upload("c.pdf")
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		list, _, _ := e.srv.Store.Search(ctx, store.Query{Status: recipe.StatusDraft})
+		ready := 0
+		for _, r := range list {
+			if r.ImportState == recipe.ImportReady {
+				ready++
+			}
+		}
+		if ready == 3 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("imports never finished")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	e.post("/recipes/1", url.Values{"name": {"Shakshuka With Feta"}, "authors": {"Melissa Clark"}})
+	e.srv.Store.SetImport(ctx, 3, recipe.ImportFailed, "not a recipe")
+
+	// Save all: draft 2 is a duplicate of the saved recipe, so it's held.
+	e.post("/review/save-all", nil)
+	page := e.get("/review").Body.String()
+	for _, want := range []string{"Duplicate?", "Discard 1 duplicate", "Discard 1 failed", "duplicate of “Shakshuka With Feta”"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("review page missing %q", want)
+		}
+	}
+	if strings.Contains(page, "Save all") {
+		t.Error("held duplicate still counted as ready")
+	}
+
+	e.post("/review/discard", url.Values{"which": {"duplicates"}})
+	e.post("/review/discard", url.Values{"which": {"failed"}})
+	if list, _, _ := e.srv.Store.Search(ctx, store.Query{Status: recipe.StatusDraft}); len(list) != 0 {
+		t.Errorf("%d drafts left", len(list))
+	}
+	if trash := e.get("/trash").Body.String(); !strings.Contains(trash, "Restore") {
+		t.Error("discarded drafts not in the trash")
+	}
+	if !strings.Contains(e.get("/").Body.String(), "Shakshuka With Feta</h2>") {
+		t.Error("the saved recipe was discarded")
+	}
+}

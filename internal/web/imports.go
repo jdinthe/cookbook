@@ -63,6 +63,14 @@ type reviewData struct {
 	Drafts []*recipe.Recipe
 	Busy   bool // something is still being read: refresh the page
 	Ready  int  // read and waiting, for "Save all"
+	Dups   int  // read, but held back as likely duplicates
+	Failed int
+}
+
+// heldAsDuplicate: read, but kept back from "Save all" or "Skip review"
+// because it looks like a recipe that's already there (the note says which).
+func heldAsDuplicate(r *recipe.Recipe) bool {
+	return r.ImportState == recipe.ImportReady && r.ImportError != ""
 }
 
 func (s *Server) review(w http.ResponseWriter, r *http.Request) {
@@ -77,7 +85,13 @@ func (s *Server) review(w http.ResponseWriter, r *http.Request) {
 		case recipe.ImportQueued, recipe.ImportReading:
 			d.Busy = true
 		case recipe.ImportReady:
-			d.Ready++
+			if heldAsDuplicate(rec) {
+				d.Dups++
+			} else {
+				d.Ready++
+			}
+		case recipe.ImportFailed:
+			d.Failed++
 		}
 	}
 	s.render(w, r, http.StatusOK, "review", "Needs review", d)
@@ -93,7 +107,7 @@ func (s *Server) saveAllReady(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, held := 0, 0
 	for _, rec := range list {
-		if rec.ImportState != recipe.ImportReady {
+		if rec.ImportState != recipe.ImportReady || heldAsDuplicate(rec) {
 			continue
 		}
 		ok, err := s.Imports.SaveIfUnique(r.Context(), rec.ID)
@@ -111,6 +125,29 @@ func (s *Server) saveAllReady(w http.ResponseWriter, r *http.Request) {
 	if held > 0 {
 		msg += fmt.Sprintf(" %s like duplicates and %s still here.", plural(held, "looks", "look"), map[bool]string{true: "is", false: "are"}[held == 1])
 	}
+	http.Redirect(w, r, withMsg("/review", "flash", msg), http.StatusSeeOther)
+}
+
+// discardDrafts moves a group of drafts to the trash: "duplicates" (held
+// back as likely duplicates) or "failed" (Claude couldn't read them).
+func (s *Server) discardDrafts(w http.ResponseWriter, r *http.Request) {
+	which := r.FormValue("which")
+	list, _, err := s.Store.Search(r.Context(), store.Query{Status: recipe.StatusDraft})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	n := 0
+	for _, rec := range list {
+		if (which == "duplicates" && heldAsDuplicate(rec)) || (which == "failed" && rec.ImportState == recipe.ImportFailed) {
+			if err := s.Store.Delete(r.Context(), rec.ID); err != nil {
+				s.fail(w, r, err)
+				return
+			}
+			n++
+		}
+	}
+	msg := fmt.Sprintf("Discarded %s. They're in Recently deleted for %d days.", plural(n, "import", "imports"), TrashDays)
 	http.Redirect(w, r, withMsg("/review", "flash", msg), http.StatusSeeOther)
 }
 
