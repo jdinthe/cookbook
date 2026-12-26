@@ -272,3 +272,16 @@ func ISODuration(s string) string {
 	}
 	return out
 }
+
+// IsHeading says whether an ingredient line is a group heading, like
+// "For the dressing:" or "Topping:".
+func IsHeading(l string) bool {
+	if len(l) > 60 {
+		return false
+	}
+	if strings.HasSuffix(l, ":") {
+		return true
+	}
+	lower := strings.ToLower(l)
+	return strings.HasPrefix(lower, "for the ") && !strings.ContainsAny(l, "0123456789")
+}

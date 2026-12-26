@@ -22,6 +22,7 @@ var funcs = template.FuncMap{
 	},
 	"lines": func(l []string) string { return strings.Join(l, "\n") },
 	"add":   func(a, b int) int { return a + b },
+	"under": func(path, prefix string) bool { return path == prefix || strings.HasPrefix(path, prefix+"/") },
 	"join":  strings.Join,
 	"date":  func(t time.Time) string { return t.Format("Jan 2, 2006") },
 	"thumb": func(p *recipe.Photo) string { return fmt.Sprintf("/photos/%d_thumb.jpg", p.ID) },
@@ -107,7 +108,7 @@ func sections(lines []string) []Section {
 	var out []Section
 	cur := Section{}
 	for _, l := range lines {
-		if isHeading(l) {
+		if recipe.IsHeading(l) {
 			if cur.Heading != "" || len(cur.Items) > 0 {
 				out = append(out, cur)
 			}
@@ -120,17 +121,6 @@ func sections(lines []string) []Section {
 		out = append(out, cur)
 	}
 	return out
-}
-
-func isHeading(l string) bool {
-	if len(l) > 60 {
-		return false
-	}
-	if strings.HasSuffix(l, ":") {
-		return true
-	}
-	lower := strings.ToLower(l)
-	return strings.HasPrefix(lower, "for the ") && !strings.ContainsAny(l, "0123456789")
 }
 
 // steps drops a leading "Step 3" or "3." from each step, since the list
