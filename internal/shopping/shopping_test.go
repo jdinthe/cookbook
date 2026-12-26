@@ -106,6 +106,11 @@ func TestBuild(t *testing.T) {
 	if g := got["Garlic"]; !g.Checked || strings.Join(g.From, ",") != "Shakshuka,Lentil Soup" {
 		t.Errorf("garlic = %+v", g)
 	}
+	for _, s := range list {
+		if s.Name == "Produce" && s.Items[len(s.Items)-1].Name != "Garlic" {
+			t.Errorf("crossed-off garlic should be last in Produce: %+v", s.Items)
+		}
+	}
 	if _, ok := got["For the soup:"]; ok {
 		t.Error("headings belong on the recipe, not the list")
 	}

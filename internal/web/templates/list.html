@@ -3,6 +3,7 @@
   <p class="eyebrow" data-noprint><a href="/lists">Lists</a></p>
   <h1>{{.L.Name}}</h1>
   <p class="muted">{{if .L.Count}}{{plural .L.Count "recipe" "recipes"}}{{else}}No recipes yet{{end}} · updated {{date .L.UpdatedAt}}{{with .L.CreatedBy}} · made by {{.}}{{end}}</p>
+  {{if .Sections}}<p data-noprint><button class="button button-quiet" type="button" data-wakelock hidden>Keep screen on</button></p>{{end}}
 </div>
 
 <div class="list-layout">

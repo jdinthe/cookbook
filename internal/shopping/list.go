@@ -3,6 +3,7 @@ package shopping
 import (
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -85,6 +86,8 @@ func Build(recipes []Recipe, checked map[string]bool) []Section {
 	var out []Section
 	for _, name := range sectionOrder {
 		if items := bySection[name]; len(items) > 0 {
+			// What's left to buy first; crossed-off lines sink to the bottom.
+			sort.SliceStable(items, func(i, j int) bool { return !items[i].Checked && items[j].Checked })
 			out = append(out, Section{Name: name, Items: items})
 		}
 	}

@@ -139,8 +139,20 @@
         if (!box) return;
         const li = box.closest("li");
         const show = (on) => { box.checked = on; li.classList.toggle("done", on); count(); };
+        // Crossed-off lines sink below what's left; back above when unchecked.
+        // A short pause first, so the line doesn't vanish from under a finger.
+        const settle = () => setTimeout(() => {
+          const ul = li.parentElement;
+          if (!ul) return;
+          if (box.checked) {
+            ul.appendChild(li);
+          } else {
+            ul.insertBefore(li, $(":scope > li.done", ul));
+          }
+        }, 450);
         const on = box.checked;
         show(on);
+        settle();
         try {
           const res = await fetch(`/lists/${shop.dataset.list}/check`, {
             method: "POST",
@@ -150,6 +162,7 @@
           if (!res.ok) throw new Error(res.status);
         } catch (err) {
           show(!on);
+          settle();
           alert("Couldn't save that. Check the connection and try again.");
         }
       });
