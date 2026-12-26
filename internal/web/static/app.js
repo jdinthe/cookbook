@@ -124,6 +124,68 @@
 
     $$("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
 
+    // Shopping lists: cross lines off as you go. Saved right away, so the
+    // other phone sees it on its next load.
+    const shop = $("[data-list]");
+    if (shop) {
+      const count = () => {
+        const progress = $("[data-progress]");
+        if (!progress) return;
+        const boxes = $$("input[data-key]", shop);
+        progress.textContent = `${boxes.filter((b) => b.checked).length} of ${boxes.length} crossed off`;
+      };
+      shop.addEventListener("change", async (e) => {
+        const box = e.target.closest("input[data-key]");
+        if (!box) return;
+        const li = box.closest("li");
+        const show = (on) => { box.checked = on; li.classList.toggle("done", on); count(); };
+        const on = box.checked;
+        show(on);
+        try {
+          const res = await fetch(`/lists/${shop.dataset.list}/check`, {
+            method: "POST",
+            headers: { "X-Requested-With": "fetch" },
+            body: new URLSearchParams({ key: box.dataset.key, on: on ? "1" : "0" }),
+          });
+          if (!res.ok) throw new Error(res.status);
+        } catch (err) {
+          show(!on);
+          alert("Couldn't save that. Check the connection and try again.");
+        }
+      });
+      // Coming back to the tab: pick up what the other person crossed off.
+      document.addEventListener("visibilitychange", async () => {
+        if (document.visibilityState !== "visible") return;
+        try {
+          const doc = new DOMParser().parseFromString(await (await fetch(location.pathname)).text(), "text/html");
+          const fresh = $("[data-list]", doc);
+          if (fresh) shop.innerHTML = fresh.innerHTML;
+        } catch (err) { /* keep what's on screen */ }
+      });
+    }
+
+    // Copy a list as Markdown, ready to paste into Obsidian.
+    $$("[data-copy]").forEach((b) => {
+      if (!navigator.clipboard) return;
+      b.hidden = false;
+      b.addEventListener("click", async () => {
+        const text = () => fetch(b.dataset.copy).then((r) => r.text());
+        const label = b.textContent;
+        try {
+          if (window.ClipboardItem) {
+            // Safari only allows this while the click is still fresh, so hand it the promise.
+            await navigator.clipboard.write([new ClipboardItem({ "text/plain": text().then((t) => new Blob([t], { type: "text/plain" })) })]);
+          } else {
+            await navigator.clipboard.writeText(await text());
+          }
+          b.textContent = "Copied ✓";
+        } catch (err) {
+          b.textContent = "Couldn't copy";
+        }
+        setTimeout(() => { b.textContent = label; }, 2000);
+      });
+    });
+
     // Confirm before deleting.
     document.addEventListener("submit", (e) => {
       const f = e.target.closest("form[data-confirm]");

@@ -1,0 +1,30 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <h1>Lists</h1>
+  <p class="muted">Gather a few recipes and get one shopping list for all of them.</p>
+</div>
+
+<form class="new-list-form" method="post" action="/lists">
+  <input type="text" name="name" placeholder="New list, like “Week of Jan 5”" aria-label="New list name" maxlength="80" required>
+  <button class="button" type="submit">New list</button>
+</form>
+
+{{if .Lists}}
+<ul class="list" role="list">
+  {{range .Lists}}
+  <li class="list-row">
+    <span class="list-main">
+      <a href="/lists/{{.ID}}"><strong>{{.Name}}</strong></a>
+      <span class="small muted">{{if .Count}}{{plural .Count "recipe" "recipes"}}{{else}}No recipes yet{{end}} · updated {{date .UpdatedAt}}{{with .CreatedBy}} · made by {{.}}{{end}}</span>
+    </span>
+    <a class="button button-quiet" href="/lists/{{.ID}}">Open</a>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<div class="empty">
+  <p class="empty-title">No lists yet.</p>
+  <p class="muted">Make one above, or use “Add to list” on any recipe.</p>
+</div>
+{{end}}
+{{end}}{{end}}

@@ -484,3 +484,75 @@ a.chip:hover { border-color: var(--moss); }
 .waiting { margin-top: 8px; }
 .waiting summary { cursor: pointer; color: var(--muted); padding: 6px 2px; }
 .waiting .list { margin-top: 8px; }
+
+/* Lists */
+.new-list-form { display: flex; gap: 8px; margin: 0 0 20px; }
+.new-list-form input[type=text] { flex: 1; min-width: 0; }
+.add-list { margin-top: 12px; text-align: center; }
+.add-list > summary.button { display: inline-flex; }
+.add-list .menu-body { left: 50%; right: auto; transform: translateX(-50%); width: min(280px, calc(100vw - 32px)); z-index: 5; text-align: left; }
+.list-toggle { display: flex; gap: 8px; align-items: center; width: 100%; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.list-toggle:hover { border-color: var(--moss); }
+.list-toggle[aria-pressed=true] { background: var(--sage); border-color: var(--moss); }
+.list-toggle .tick { width: 1em; color: var(--forest); font-weight: 700; }
+.menu-body form { margin: 0; }
+.small-form { margin: 4px 0 0; }
+
+.list-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 32px; align-items: start; }
+.shopping-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.shopping h2, .list-side h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.list-side h2 { margin-top: 24px; }
+.list-side h2:first-child { margin-top: 0; }
+.shop-section { font-family: var(--sans); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 22px 0 6px; }
+.shop-items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.shop-items li { border-bottom: 1px solid var(--line); }
+.shop-items form { margin: 0; display: flex; align-items: center; gap: 8px; }
+.shop-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 2px; cursor: pointer; flex: 1; }
+.shop-item input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--forest); flex: none; }
+.shop-text { display: flex; flex-wrap: wrap; column-gap: 10px; row-gap: 2px; align-items: baseline; }
+.shop-name { font-weight: 600; }
+.shop-amt { color: var(--link); font-variant-numeric: tabular-nums; }
+.shop-from { flex-basis: 100%; font-size: .82rem; color: var(--muted); }
+.shop-items li.done .shop-name, .shop-items li.done .shop-amt { text-decoration: line-through; color: var(--muted); font-weight: 400; }
+.shop-items li.done .shop-from { opacity: .7; }
+
+.list-recipes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.list-recipes li { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.list-recipes li > a { flex: 1; display: flex; gap: 10px; align-items: center; color: var(--text); text-decoration: none; min-width: 0; }
+.list-recipes li > a > span:last-child { display: grid; min-width: 0; }
+.list-recipes img, .list-recipes .placeholder { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex: none; overflow: hidden; }
+.list-recipes .placeholder span { font-size: 1rem; }
+.list-recipes .placeholder::after { display: none; }
+.list-recipes form { margin: 0; }
+.export, .list-manage { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.list-manage form { margin: 0; }
+.rename { flex-basis: 100%; order: 3; }
+.rename[open] summary { margin-bottom: 8px; }
+.rename summary { list-style: none; display: inline-flex; }
+.rename summary::-webkit-details-marker { display: none; }
+.empty-tight { padding: 32px 16px; }
+
+@media (max-width: 760px) {
+  .list-layout { grid-template-columns: 1fr; gap: 8px; }
+}
+@media print {
+  .list-layout { grid-template-columns: 1fr; }
+  .list-side { order: -1; }
+  .list-recipes li { border: 0; padding: 0; }
+  .list-recipes img, .list-recipes .placeholder { display: none; }
+  .shop-items li.done { display: none; }
+  .shop-item input { accent-color: #000; }
+  .shop-section, .shop-amt { color: #000; }
+}
+.new-list-form input[type=text] {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+}
+.new-list-form input[type=text]:focus { outline: 2px solid var(--moss); outline-offset: 0; border-color: transparent; }
+.small-form input[type=text] { padding: 6px 10px; }
+/* With Lists in the nav, small phones keep just the sprig as the home link. */
+@media (max-width: 440px) {
+  .brand span { display: none; }
+  .nav > a.button { padding-inline: 12px; }
+}

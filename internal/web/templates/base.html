@@ -25,6 +25,7 @@
     <nav class="nav">
       <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Recipes</a>
       <a href="/cooks" {{if eq .Path "/cooks"}}aria-current="page"{{end}}>Cooks</a>
+      <a href="/lists" {{if under .Path "/lists"}}aria-current="page"{{end}}>Lists</a>
       {{if .Review}}<a class="review-link" href="/review" {{if eq .Path "/review"}}aria-current="page"{{end}}>Review <span class="count">{{.Review}}</span></a>{{end}}
       <a class="button button-on-dark" href="/import">+ Add</a>
       <button class="icon-button theme-toggle" type="button" data-theme-toggle title="Theme" aria-label="Switch light or dark theme">

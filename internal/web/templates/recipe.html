@@ -19,6 +19,30 @@
       {{range seq 1 5}}<button type="submit" name="rating" value="{{.}}" class="star{{if le . $n}} on{{end}}" aria-label="Rate {{.}} out of 5" aria-pressed="{{if eq . $n}}true{{else}}false{{end}}">★</button>{{end}}
       <span class="rating-label muted small">{{if $n}}Your rating{{else}}Not rated yet{{end}}</span>
     </form>
+    {{if not .DeletedAt}}{{$id := .ID}}{{$next := printf "/recipes/%d/%s" .ID .Slug}}{{$on := len $.Data.On}}
+    <details class="menu add-list" data-noprint>
+      <summary class="button {{if not $on}}button-quiet{{end}}">{{if $on}}✓ On {{plural $on "list" "lists"}}{{else}}+ Add to list{{end}}</summary>
+      <div class="menu-body">
+        {{range $.Data.Lists}}{{$here := index $.Data.On .ID}}
+        <form method="post" action="/lists/{{.ID}}/recipes">
+          <input type="hidden" name="recipe" value="{{$id}}">
+          <input type="hidden" name="on" value="{{if $here}}0{{else}}1{{end}}">
+          <input type="hidden" name="next" value="{{$next}}">
+          <button class="list-toggle" type="submit" aria-pressed="{{if $here}}true{{else}}false{{end}}">
+            <span class="tick" aria-hidden="true">{{if $here}}✓{{end}}</span><span>{{.Name}}</span>
+          </button>
+        </form>
+        {{end}}
+        <form method="post" action="/lists" class="new-list-form small-form">
+          <input type="hidden" name="recipe" value="{{$id}}">
+          <input type="hidden" name="next" value="{{$next}}">
+          <input type="text" name="name" placeholder="New list" aria-label="New list name" maxlength="80" required>
+          <button class="button" type="submit">Add</button>
+        </form>
+        {{if $.Data.Lists}}<a class="small" href="/lists">See all lists</a>{{end}}
+      </div>
+    </details>
+    {{end}}
     {{if or .Yield .PrepTime .CookTime .TotalTime}}
     <dl class="facts">
       {{with .Yield}}<div><dt>Yield</dt><dd>{{.}}</dd></div>{{end}}

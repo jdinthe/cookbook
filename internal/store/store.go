@@ -79,6 +79,26 @@ var migrations = []string{
 	ALTER TABLE recipes ADD COLUMN import_error TEXT NOT NULL DEFAULT '';`,
 
 	`ALTER TABLE recipes ADD COLUMN auto_save INTEGER NOT NULL DEFAULT 0;`,
+
+	`CREATE TABLE lists (
+		id         INTEGER PRIMARY KEY AUTOINCREMENT,
+		name       TEXT NOT NULL,
+		created_by TEXT NOT NULL DEFAULT '',
+		created_at INTEGER NOT NULL,
+		updated_at INTEGER NOT NULL
+	);
+	CREATE TABLE list_recipes (
+		list_id   INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+		recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+		added_at  INTEGER NOT NULL,
+		PRIMARY KEY (list_id, recipe_id)
+	);
+	CREATE INDEX list_recipes_recipe ON list_recipes (recipe_id);
+	CREATE TABLE list_checks (
+		list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+		key     TEXT NOT NULL,
+		PRIMARY KEY (list_id, key)
+	);`,
 }
 
 // Open opens (creating if needed) the database at path and brings its schema

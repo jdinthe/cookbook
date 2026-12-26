@@ -4,8 +4,8 @@ A small, self-hosted recipe catalog for a household: search, ratings, photos,
 and credit for the cook who wrote each recipe. Every recipe is available as
 schema.org `Recipe` JSON, so other tools can use the collection.
 
-It deliberately leaves out meal plans, shopping lists and scaling. Those can
-be separate tools that read the JSON API.
+It deliberately leaves out meal plans and scaling. Those can be separate
+tools that read the JSON API.
 
 ## Run it locally
 
@@ -33,6 +33,23 @@ Settings are read from environment variables. The full list is at the top of
 | `ANTHROPIC_API_KEY` | Turns on PDF import: Claude reads each PDF into a draft for review |
 | `COOKBOOK_MODEL` | Model that reads PDFs (default `claude-sonnet-5-5`) |
 | `COOKBOOK_DEV_USER` | Turns sign-in **off** and acts as this name. For local development only. |
+
+## Lists
+
+A list is a named set of recipes, shared by everyone who can sign in. A recipe
+can be on any number of lists. A list's page combines the ingredients of its
+recipes into one shopping list:
+
+- Lines for the same ingredient merge, and amounts add up when the units
+  agree: tablespoons with cups, ounces with pounds, cans of the same size.
+  Anything it can't read stays as written.
+- Lines are grouped by store section, guessed from a word list in
+  `internal/shopping/sections.go`.
+- Crossed-off lines are saved, so everyone sees the same list.
+
+Each list downloads as `/lists/{id}/list.md` (an Obsidian note with task
+checkboxes and links back to the recipes), `list.txt` (only what's still left
+to buy) or `list.json`. Print it, or save it as a PDF, from the browser.
 
 ## Data
 

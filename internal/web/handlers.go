@@ -126,6 +126,8 @@ func without(v url.Values, keys ...string) string {
 type showData struct {
 	R      *recipe.Recipe
 	JSONLD map[string]any
+	Lists  []store.List
+	On     map[int64]bool // lists this recipe is on
 }
 
 func (s *Server) showRecipe(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +145,16 @@ func (s *Server) showRecipe(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, fmt.Sprintf("/recipes/%d/edit", id), http.StatusSeeOther)
 		return
 	}
-	s.render(w, r, http.StatusOK, "recipe", rec.Name, showData{R: rec, JSONLD: rec.SchemaOrg(s.BaseURL)})
+	d := showData{R: rec, JSONLD: rec.SchemaOrg(s.BaseURL)}
+	if d.Lists, err = s.Store.Lists(r.Context()); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if d.On, err = s.Store.ListsWith(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "recipe", rec.Name, d)
 }
 
 type formData struct {

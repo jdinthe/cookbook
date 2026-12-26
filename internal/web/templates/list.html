@@ -1,0 +1,100 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <p class="eyebrow" data-noprint><a href="/lists">Lists</a></p>
+  <h1>{{.L.Name}}</h1>
+  <p class="muted">{{if .L.Count}}{{plural .L.Count "recipe" "recipes"}}{{else}}No recipes yet{{end}} · updated {{date .L.UpdatedAt}}{{with .L.CreatedBy}} · made by {{.}}{{end}}</p>
+</div>
+
+<div class="list-layout">
+  <section class="shopping" data-list="{{.L.ID}}">
+    {{if .Sections}}
+    <div class="shopping-head">
+      <h2>Shopping list</h2>
+      <span class="muted small" data-progress>{{.Done}} of {{.Total}} crossed off</span>
+    </div>
+    {{range .Sections}}
+    <h3 class="shop-section">{{.Name}}</h3>
+    <ul class="shop-items" role="list">
+      {{range .Items}}
+      <li class="{{if .Checked}}done{{end}}">
+        <form method="post" action="/lists/{{$.Data.L.ID}}/check">
+          <input type="hidden" name="key" value="{{.Key}}">
+          <input type="hidden" name="on" value="{{if .Checked}}0{{else}}1{{end}}">
+          <label class="shop-item">
+            <input type="checkbox" data-key="{{.Key}}" {{if .Checked}}checked{{end}}>
+            <span class="shop-text">
+              <span class="shop-name">{{.Name}}</span>{{with .Amount}}<span class="shop-amt">{{.}}</span>{{end}}
+              <span class="shop-from" title="{{join .Lines "\n"}}">{{if $.Data.Multi}}{{join .From " · "}}{{else}}{{join .Lines " · "}}{{end}}</span>
+            </span>
+          </label>
+          <noscript><button class="link small" type="submit">{{if .Checked}}Put back{{else}}Got it{{end}}</button></noscript>
+        </form>
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
+    {{else if .L.Recipes}}
+    <p class="muted">These recipes don't list any ingredients yet.</p>
+    {{else}}
+    <div class="empty empty-tight">
+      <p class="empty-title">Nothing on this list yet.</p>
+      <p class="muted">Open any recipe and choose “Add to list”.</p>
+      <p><a class="button" href="/">Browse recipes</a></p>
+    </div>
+    {{end}}
+  </section>
+
+  <aside class="list-side">
+    {{if .L.Recipes}}
+    <h2>Recipes</h2>
+    <ul class="list-recipes" role="list">
+      {{range .L.Recipes}}
+      <li>
+        <a href="/recipes/{{.ID}}/{{.Slug}}">
+          {{with .Cover}}<img src="{{thumb .}}" alt="" loading="lazy">{{else}}<span class="placeholder tone-{{tone .ID}}"><span>{{initials .Name}}</span></span>{{end}}
+          <span><strong>{{.Name}}</strong>{{if .Authors}}<span class="muted small">by {{.Byline}}</span>{{end}}</span>
+        </a>
+        <form method="post" action="/lists/{{$.Data.L.ID}}/recipes" data-noprint>
+          <input type="hidden" name="recipe" value="{{.ID}}">
+          <input type="hidden" name="on" value="0">
+          <button class="icon-button" type="submit" title="Take off this list" aria-label="Take {{.Name}} off this list">✕</button>
+        </form>
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
+
+    <div data-noprint>
+      {{if .Sections}}
+      <h2>Take it with you</h2>
+      <div class="export">
+        <button class="button" type="button" data-copy="/lists/{{.L.ID}}/list.md" hidden>Copy for Obsidian</button>
+        <a class="button button-quiet" href="/lists/{{.L.ID}}/list.md?download=1">Markdown</a>
+        <a class="button button-quiet" href="/lists/{{.L.ID}}/list.txt?download=1">Text</a>
+        <button class="button button-quiet" type="button" data-print>Print or PDF</button>
+        <a class="button button-quiet" href="/lists/{{.L.ID}}/list.json">JSON</a>
+      </div>
+      {{end}}
+
+      <h2>List</h2>
+      <div class="list-manage">
+        {{if .Done}}
+        <form method="post" action="/lists/{{.L.ID}}/clear">
+          <button class="button button-quiet" type="submit">Uncheck everything</button>
+        </form>
+        {{end}}
+        <details class="rename">
+          <summary class="button button-quiet">Rename</summary>
+          <form method="post" action="/lists/{{.L.ID}}" class="new-list-form">
+            <input type="text" name="name" value="{{.L.Name}}" aria-label="List name" maxlength="80" required>
+            <button class="button" type="submit">Save</button>
+          </form>
+        </details>
+        <form method="post" action="/lists/{{.L.ID}}/delete" data-confirm="Delete the list “{{.L.Name}}”? The recipes stay in the cookbook.">
+          <button class="button button-danger" type="submit">Delete list</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+</div>
+{{end}}{{end}}
