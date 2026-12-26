@@ -1,0 +1,6 @@
+/cookbook
+/dev-data/
+# Real recipe PDFs for local testing stay out of git.
+/*.pdf
+/testdata/private/
+.DS_Store

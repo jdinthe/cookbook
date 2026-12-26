@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <symbol id="sprig" viewBox="0 0 32 32">
+    <path d="M16 29.5V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <path fill="currentColor" d="M16 2.5c2.6 2 3.2 5.2 0 8.5-3.2-3.3-2.6-6.5 0-8.5z"/>
+    <path fill="currentColor" d="M16 14c-4.6.4-7.6-1.8-8.6-6 4.6-.4 7.6 1.8 8.6 6z"/>
+    <path fill="currentColor" d="M16 14c4.6.4 7.6-1.8 8.6-6-4.6-.4-7.6 1.8-8.6 6z"/>
+    <path fill="currentColor" d="M16 21c-5 .4-8.4-2-9.4-6.6 5-.4 8.4 2 9.4 6.6z"/>
+    <path fill="currentColor" d="M16 21c5 .4 8.4-2 9.4-6.6-5-.4-8.4 2-9.4 6.6z"/>
+  </symbol>
+  <rect width="32" height="32" rx="8" fill="#1d3b2a"/>
+  <use href="#sprig" x="3" y="3" width="26" height="26" color="#e9efe3"/>
+</svg>

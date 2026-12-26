@@ -1,0 +1,54 @@
+{{define "base"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Title}}{{.Title}} · {{end}}Cookbook</title>
+<meta name="theme-color" content="#1d3b2a">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<script>
+  // Set the theme before anything paints, so dark mode never flashes light.
+  (function () { var t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; })();
+</script>
+<link rel="stylesheet" href="/static/style.css?v={{.Version}}">
+<script src="/static/app.js?v={{.Version}}" defer></script>
+{{block "head" .}}{{end}}
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap masthead-row">
+    <a class="brand" href="/" aria-label="Cookbook home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="/static/icon.svg#sprig"/></svg>
+      <span>Cookbook</span>
+    </a>
+    <nav class="nav">
+      <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Recipes</a>
+      <a href="/cooks" {{if eq .Path "/cooks"}}aria-current="page"{{end}}>Cooks</a>
+      <a class="button button-on-dark" href="/recipes/new">+ Add</a>
+      <button class="icon-button theme-toggle" type="button" data-theme-toggle title="Theme" aria-label="Switch light or dark theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/><path class="moon" d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+      </button>
+      {{if .User}}
+      <details class="menu">
+        <summary class="avatar" title="{{.User.Name}}">{{initials .User.Name}}</summary>
+        <div class="menu-body">
+          <p class="muted small">Signed in as <strong>{{.User.Name}}</strong>{{if .Dev}} (dev mode){{end}}</p>
+          <button class="link menu-theme" type="button" data-theme-toggle>Switch light / dark</button>
+          <a href="/trash">Recently deleted</a>
+          <a href="/export.zip">Download everything (.zip)</a>
+          {{if not .Dev}}<form method="post" action="/logout"><button class="link" type="submit">Sign out</button></form>{{end}}
+        </div>
+      </details>
+      {{end}}
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {{if .Flash}}<p class="notice notice-ok" role="status">{{.Flash}}</p>{{end}}
+  {{if .Error}}<p class="notice notice-error" role="alert">{{.Error}}</p>{{end}}
+  {{template "content" .}}
+</main>
+<footer class="wrap footer muted small">Cookbook {{.Version}}</footer>
+</body>
+</html>{{end}}

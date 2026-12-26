@@ -1,0 +1,91 @@
+{{define "head"}}<script type="application/ld+json">{{jsonld .Data.JSONLD}}</script>{{end}}
+{{define "content"}}{{with .Data.R}}
+{{if .DeletedAt}}
+<form class="notice notice-error undo" method="post" action="/recipes/{{.ID}}/restore">
+  <span>This recipe is in the trash. It will be removed for good in {{plural (daysLeft .DeletedAt) "day" "days"}}.</span>
+  <button class="button" type="submit">Restore</button>
+</form>
+{{end}}
+<article class="recipe">
+  <header class="recipe-head">
+    <h1 class="recipe-title">{{.Name}}</h1>
+    <p class="recipe-byline">
+      {{if .Authors}}By {{range $i, $a := .Authors}}{{if $i}}{{if eq $i (len (slice $.Data.R.Authors 1))}} and {{else}}, {{end}}{{end}}<a href="/cooks/{{key $a}}">{{$a}}</a>{{end}}{{else}}<span class="muted">Unknown cook</span>{{end}}
+      {{if .Source}}<span class="dot">·</span><a class="muted" href="/?source={{key .Source}}">{{.Source}}</a>{{end}}
+    </p>
+    <form class="rating" method="post" action="/recipes/{{.ID}}/rating" data-rating="{{.Rating}}">
+      <input type="hidden" name="next" value="/recipes/{{.ID}}/{{.Slug}}">
+      {{$n := .Rating}}
+      {{range seq 1 5}}<button type="submit" name="rating" value="{{.}}" class="star{{if le . $n}} on{{end}}" aria-label="Rate {{.}} out of 5" aria-pressed="{{if eq . $n}}true{{else}}false{{end}}">★</button>{{end}}
+      <span class="rating-label muted small">{{if $n}}Your rating{{else}}Not rated yet{{end}}</span>
+    </form>
+    {{if or .Yield .PrepTime .CookTime .TotalTime}}
+    <dl class="facts">
+      {{with .Yield}}<div><dt>Yield</dt><dd>{{.}}</dd></div>{{end}}
+      {{with .PrepTime}}<div><dt>Prep</dt><dd>{{.}}</dd></div>{{end}}
+      {{with .CookTime}}<div><dt>Cook</dt><dd>{{.}}</dd></div>{{end}}
+      {{with .TotalTime}}<div><dt>Total</dt><dd>{{.}}</dd></div>{{end}}
+    </dl>
+    {{end}}
+  </header>
+
+  {{if .Photos}}
+  <figure class="gallery" data-gallery>
+    {{with index .Photos 0}}<img class="gallery-main" src="{{full .}}" alt="" width="{{.Width}}" height="{{.Height}}">{{end}}
+    {{if gt (len .Photos) 1}}
+    <div class="gallery-strip">
+      {{range $i, $p := .Photos}}<a href="{{full $p}}" data-full="{{full $p}}" {{if eq $i 0}}aria-current="true"{{end}}><img src="{{small $p}}" alt="Photo {{$i}}" loading="lazy"></a>{{end}}
+    </div>
+    {{end}}
+  </figure>
+  {{end}}
+
+  {{with .Description}}<p class="headnote">{{.}}</p>{{end}}
+
+  <div class="recipe-body">
+    <section class="ingredients">
+      <h2>Ingredients</h2>
+      {{range sections .Ingredients}}
+        {{with .Heading}}<h3>{{.}}</h3>{{end}}
+        <ul data-checklist>{{range .Items}}<li>{{.}}</li>{{end}}</ul>
+      {{else}}<p class="muted">No ingredients yet.</p>{{end}}
+    </section>
+    <section class="steps">
+      <h2>Preparation</h2>
+      {{with steps .Steps}}<ol>{{range .}}<li>{{.}}</li>{{end}}</ol>{{else}}<p class="muted">No steps yet.</p>{{end}}
+    </section>
+  </div>
+
+  {{with .Notes}}
+  <aside class="notes">
+    <h2>Our notes</h2>
+    <p>{{.}}</p>
+  </aside>
+  {{end}}
+
+  <footer class="recipe-foot">
+    {{if .Tags}}<p class="tags">{{range .Tags}}<a class="chip" href="/?tag={{key .}}">#{{.}}</a>{{end}}</p>{{end}}
+    <p class="muted small">
+      {{with .URL}}Original: <a href="{{.}}" rel="noreferrer">{{hostOf .}}</a> · {{end}}
+      {{if .Original}}<a href="/recipes/{{.ID}}/original.pdf">Imported PDF</a> · {{end}}
+      Added {{date .CreatedAt}}{{with .AddedBy}} by {{.}}{{end}}
+    </p>
+  </footer>
+</article>
+
+<div class="actions" data-noprint>
+  <a class="button" href="/recipes/{{.ID}}/edit">Edit</a>
+  <form method="post" action="/recipes/{{.ID}}/photos" enctype="multipart/form-data" class="inline-upload">
+    <input type="hidden" name="next" value="/recipes/{{.ID}}/{{.Slug}}">
+    <label class="button button-quiet">Add photo<input type="file" name="photos" accept="image/*" multiple data-autoupload hidden></label>
+    <noscript><button class="button button-quiet" type="submit">Upload</button></noscript>
+  </form>
+  <button class="button button-quiet" type="button" data-wakelock hidden>Keep screen on</button>
+  <button class="button button-quiet" type="button" data-print>Print</button>
+  {{if not .DeletedAt}}
+  <form method="post" action="/recipes/{{.ID}}/delete" data-confirm="Delete “{{.Name}}”? You can restore it for {{plural 30 "day" "days"}}.">
+    <button class="button button-danger" type="submit">Delete</button>
+  </form>
+  {{end}}
+</div>
+{{end}}{{end}}

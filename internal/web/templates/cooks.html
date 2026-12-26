@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="page-head">
+  <h1>Cooks</h1>
+  {{if .Data}}<nav class="letters" aria-label="Jump to letter">{{range .Data}}<a href="#letter-{{.Letter}}">{{.Letter}}</a>{{end}}</nav>{{end}}
+</div>
+{{if .Data}}
+<div class="rolodex">
+  {{range .Data}}
+  <section class="rolodex-card" id="letter-{{.Letter}}">
+    <h2 class="rolodex-tab">{{.Letter}}</h2>
+    <ul role="list">
+      {{range .Cooks}}<li><a href="/cooks/{{.Key}}">{{.Name}}</a> <span class="muted small">{{.Count}}</span></li>{{end}}
+    </ul>
+  </section>
+  {{end}}
+</div>
+{{else}}
+<div class="empty"><p class="empty-title">No cooks yet.</p><p class="muted">Cooks show up here once recipes credit them.</p></div>
+{{end}}
+{{end}}

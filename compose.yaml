@@ -1,0 +1,16 @@
+# Local development: sign-in is off (COOKBOOK_DEV_USER), data lives in ./dev-data.
+#   docker compose up --build        then open http://localhost:8080
+#   docker compose run --rm cookbook seed    to add demo recipes
+services:
+  cookbook:
+    build: .
+    image: cookbook:dev
+    ports:
+      - "8080:8080"
+    environment:
+      COOKBOOK_DEV_USER: Dev
+      COOKBOOK_BASE_URL: http://localhost:8080
+      COOKBOOK_LOG: debug
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./dev-data:/data

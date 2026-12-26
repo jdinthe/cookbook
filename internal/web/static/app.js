@@ -1,0 +1,115 @@
+// Small enhancements; every page works without them.
+(function () {
+  "use strict";
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+
+  document.addEventListener("DOMContentLoaded", () => {
+    // Theme: follow the system until someone picks; then remember it.
+    const root = document.documentElement;
+    $$("[data-theme-toggle]").forEach((b) => b.addEventListener("click", () => {
+      const dark = root.dataset.theme
+        ? root.dataset.theme === "dark"
+        : matchMedia("(prefers-color-scheme: dark)").matches;
+      const next = dark ? "light" : "dark";
+      root.dataset.theme = next;
+      localStorage.setItem("theme", next);
+    }));
+
+    // Filters search as soon as they change.
+    $$("form[data-autosubmit]").forEach((f) => {
+      $$("select", f).forEach((s) => s.addEventListener("change", () => {
+        // Leave empty fields out of the URL.
+        $$("select, input", f).forEach((el) => { el.disabled = el.value === "" ? true : el.disabled; });
+        f.submit();
+      }));
+    });
+
+    // Rating without a page load. Tapping the current rating clears it.
+    $$("form.rating").forEach((f) => {
+      f.addEventListener("click", async (e) => {
+        const b = e.target.closest("button.star");
+        if (!b) return;
+        e.preventDefault();
+        const current = Number(f.dataset.rating || 0);
+        let n = Number(b.value);
+        if (n === current) n = 0;
+        const body = new FormData();
+        body.set("rating", n);
+        const res = await fetch(f.action, { method: "POST", body, headers: { "X-Requested-With": "fetch" } });
+        if (!res.ok) { f.submit(); return; }
+        f.dataset.rating = n;
+        $$("button.star", f).forEach((s) => {
+          s.classList.toggle("on", Number(s.value) <= n);
+          s.setAttribute("aria-pressed", Number(s.value) === n ? "true" : "false");
+        });
+        const label = $(".rating-label", f);
+        if (label) label.textContent = n ? "Your rating" : "Not rated yet";
+      });
+    });
+
+    // Gallery: show a photo from the strip in the main spot.
+    $$("[data-gallery]").forEach((g) => {
+      const main = $(".gallery-main", g);
+      $$(".gallery-strip a", g).forEach((a) => a.addEventListener("click", (e) => {
+        e.preventDefault();
+        main.src = a.dataset.full;
+        $$(".gallery-strip a", g).forEach((x) => x.removeAttribute("aria-current"));
+        a.setAttribute("aria-current", "true");
+      }));
+    });
+
+    // Cross off ingredients while cooking.
+    $$("[data-checklist] li").forEach((li) => li.addEventListener("click", () => li.classList.toggle("done")));
+
+    // Keep the screen on while cooking.
+    const wake = $("[data-wakelock]");
+    if (wake && "wakeLock" in navigator) {
+      let lock = null;
+      wake.hidden = false;
+      const set = (on) => {
+        wake.textContent = on ? "Screen stays on ✓" : "Keep screen on";
+        wake.classList.toggle("button-quiet", !on);
+      };
+      const request = async () => {
+        try {
+          lock = await navigator.wakeLock.request("screen");
+          set(true);
+          lock.addEventListener("release", () => { if (document.visibilityState === "visible") { lock = null; set(false); } });
+        } catch (err) { set(false); }
+      };
+      wake.addEventListener("click", async () => {
+        if (lock) { const l = lock; lock = null; await l.release(); set(false); } else { request(); }
+      });
+      // The browser drops the lock when the tab is hidden; take it back.
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && wake.textContent.includes("✓")) request();
+      });
+    }
+
+    $$("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
+
+    // Confirm before deleting.
+    $$("form[data-confirm]").forEach((f) => f.addEventListener("submit", (e) => {
+      if (!confirm(f.dataset.confirm)) e.preventDefault();
+    }));
+
+    // Upload as soon as photos are picked.
+    $$("input[data-autoupload]").forEach((i) => i.addEventListener("change", () => {
+      if (i.files.length) {
+        const label = i.closest("label");
+        if (label) label.firstChild.textContent = "Uploading…";
+        i.form.submit();
+      }
+    }));
+
+    // Tag suggestions add to the tag field.
+    const tagInput = $("[data-tag-input]");
+    $$("[data-add-tag]").forEach((b) => b.addEventListener("click", () => {
+      const tags = tagInput.value.split(",").map((t) => t.trim()).filter(Boolean);
+      const t = b.dataset.addTag;
+      if (!tags.some((x) => x.toLowerCase() === t.toLowerCase())) tags.push(t);
+      tagInput.value = tags.join(", ");
+    }));
+  });
+})();

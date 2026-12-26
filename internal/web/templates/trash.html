@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="page-head">
+  <h1>Recently deleted</h1>
+  <p class="muted">Deleted recipes stay here for 30 days, then they're removed for good.</p>
+</div>
+{{if .Data}}
+<ul class="list" role="list">
+  {{range .Data}}
+  <li class="list-row">
+    <a href="/recipes/{{.ID}}/{{.Slug}}"><strong>{{.Name}}</strong>{{if .Authors}} <span class="muted">by {{.Byline}}</span>{{end}}</a>
+    <span class="muted small">{{plural (daysLeft .DeletedAt) "day" "days"}} left</span>
+    <form method="post" action="/recipes/{{.ID}}/restore"><input type="hidden" name="next" value="/trash"><button class="button button-quiet" type="submit">Restore</button></form>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<div class="empty"><p class="empty-title">Nothing here.</p></div>
+{{end}}
+{{end}}

@@ -1,0 +1,120 @@
+{{define "content"}}{{with .Data}}{{$r := .R}}
+<div class="page-head">
+  {{if .New}}<h1>Add a recipe</h1>{{else}}<p class="eyebrow"><a href="/recipes/{{$r.ID}}/{{$r.Slug}}">← {{$r.Name}}</a></p><h1>Edit recipe</h1>{{end}}
+</div>
+
+{{with .Problem}}<p class="notice notice-error" role="alert">{{.}}</p>{{end}}
+{{if .Duplicates}}
+<div class="notice notice-warn">
+  <p>This looks like a recipe that's already here:</p>
+  <ul>{{range .Duplicates}}<li><a href="/recipes/{{.ID}}/{{.Slug}}">{{.Name}}</a>{{if .Authors}} by {{.Byline}}{{end}}, added {{date .CreatedAt}}</li>{{end}}</ul>
+</div>
+{{end}}
+
+<form class="editor" method="post" action="{{if .New}}/recipes{{else}}/recipes/{{$r.ID}}{{end}}" enctype="multipart/form-data">
+  <fieldset>
+    <label class="field field-wide">
+      <span>Title</span>
+      <input name="name" value="{{$r.Name}}" required autocomplete="off" class="input-title">
+    </label>
+    <label class="field">
+      <span>Cook</span>
+      <input name="authors" value="{{join $r.Authors ", "}}" list="cook-list" autocomplete="off" placeholder="Melissa Clark">
+      <small>Who wrote the recipe. Separate several with commas.</small>
+    </label>
+    <label class="field">
+      <span>Source</span>
+      <input name="source" value="{{$r.Source}}" list="source-list" autocomplete="off" placeholder="NYT Cooking, a cookbook, Grandma">
+    </label>
+    <label class="field field-wide">
+      <span>Original URL</span>
+      <input name="url" type="url" value="{{$r.URL}}" placeholder="https://cooking.nytimes.com/recipes/…" inputmode="url">
+    </label>
+    <label class="field field-wide">
+      <span>Description</span>
+      <textarea name="description" rows="3">{{$r.Description}}</textarea>
+    </label>
+  </fieldset>
+
+  <fieldset class="row-4">
+    <label class="field"><span>Yield</span><input name="yield" value="{{$r.Yield}}" placeholder="4 servings"></label>
+    <label class="field"><span>Prep time</span><input name="prep_time" value="{{$r.PrepTime}}" placeholder="15 minutes"></label>
+    <label class="field"><span>Cook time</span><input name="cook_time" value="{{$r.CookTime}}"></label>
+    <label class="field"><span>Total time</span><input name="total_time" value="{{$r.TotalTime}}" placeholder="1 hour"></label>
+  </fieldset>
+
+  <fieldset class="row-2">
+    <label class="field">
+      <span>Ingredients</span>
+      <textarea name="ingredients" rows="14" spellcheck="false">{{lines $r.Ingredients}}</textarea>
+      <small>One per line. A line ending in a colon (“For the sauce:”) becomes a heading.</small>
+    </label>
+    <label class="field">
+      <span>Steps</span>
+      <textarea name="steps" rows="14">{{join $r.Steps "\n\n"}}</textarea>
+      <small>Leave a blank line between steps. They're numbered for you.</small>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <label class="field field-wide">
+      <span>Our notes</span>
+      <textarea name="notes" rows="4" placeholder="Swapped feta for goat cheese; great with crusty bread.">{{$r.Notes}}</textarea>
+    </label>
+    <label class="field">
+      <span>Tags</span>
+      <input name="tags" value="{{join $r.Tags ", "}}" autocomplete="off" placeholder="weeknight, eggs" data-tag-input>
+      {{if .Tags}}<span class="tag-suggest">{{range .Tags}}<button type="button" class="chip chip-button" data-add-tag="{{.Name}}">{{.Name}}</button>{{end}}</span>{{end}}
+    </label>
+    <div class="field">
+      <span>Rating</span>
+      <div class="rating-input">
+        {{$n := $r.Rating}}
+        <label><input type="radio" name="rating" value="0" {{if eq $n 0}}checked{{end}}><span class="muted">None</span></label>
+        {{range seq 1 5}}<label><input type="radio" name="rating" value="{{.}}" {{if eq . $n}}checked{{end}}><span>{{.}}★</span></label>{{end}}
+      </div>
+    </div>
+    <label class="field">
+      <span>Category</span>
+      <input name="category" value="{{$r.Category}}" placeholder="Dinner, Dessert…">
+    </label>
+    <label class="field">
+      <span>Cuisine</span>
+      <input name="cuisine" value="{{$r.Cuisine}}" placeholder="Middle Eastern…">
+    </label>
+    <label class="field field-wide">
+      <span>{{if .New}}Photos{{else}}Add photos{{end}}</span>
+      <input type="file" name="photos" accept="image/*" multiple>
+    </label>
+  </fieldset>
+
+  <div class="actions">
+    <button class="button" type="submit">{{if .New}}Add recipe{{else}}Save{{end}}</button>
+    <a class="button button-quiet" href="{{if .New}}/{{else}}/recipes/{{$r.ID}}/{{$r.Slug}}{{end}}">Cancel</a>
+  </div>
+</form>
+
+{{if $r.Photos}}
+<section class="photo-manager">
+  <h2>Photos</h2>
+  <p class="muted small">The first photo is the cover. Save your edits above before rearranging photos.</p>
+  <ul class="photo-list" role="list">
+    {{range $i, $p := $r.Photos}}
+    <li>
+      <img src="{{small $p}}" alt="" loading="lazy">
+      {{if eq $i 0}}<span class="badge">Cover</span>{{end}}
+      <div class="photo-tools">
+        {{if $i}}<form method="post" action="/photos/{{$p.ID}}/move"><input type="hidden" name="dir" value="cover"><input type="hidden" name="next" value="/recipes/{{$r.ID}}/edit"><button class="icon-button" title="Make cover" aria-label="Make cover">★</button></form>
+        <form method="post" action="/photos/{{$p.ID}}/move"><input type="hidden" name="dir" value="left"><input type="hidden" name="next" value="/recipes/{{$r.ID}}/edit"><button class="icon-button" title="Move earlier" aria-label="Move earlier">←</button></form>{{end}}
+        {{if lt $i (len (slice $r.Photos 1))}}<form method="post" action="/photos/{{$p.ID}}/move"><input type="hidden" name="dir" value="right"><input type="hidden" name="next" value="/recipes/{{$r.ID}}/edit"><button class="icon-button" title="Move later" aria-label="Move later">→</button></form>{{end}}
+        <form method="post" action="/photos/{{$p.ID}}/delete" data-confirm="Delete this photo?"><input type="hidden" name="next" value="/recipes/{{$r.ID}}/edit"><button class="icon-button icon-danger" title="Delete photo" aria-label="Delete photo">✕</button></form>
+      </div>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+<datalist id="cook-list">{{range .Cooks}}<option value="{{.Name}}">{{end}}</datalist>
+<datalist id="source-list">{{range .Sources}}<option value="{{.Name}}">{{end}}</datalist>
+{{end}}{{end}}
