@@ -21,7 +21,7 @@
 //	COOKBOOK_API_TOKENS          comma-separated read-only API tokens (optional)
 //	COOKBOOK_SESSION_KEY         cookie signing key (optional: one is generated and kept in the database)
 //	ANTHROPIC_API_KEY            Claude API key; turns on PDF import (optional)
-//	COOKBOOK_MODEL               Claude model that reads PDFs [claude-opus-5-5]
+//	COOKBOOK_MODEL               Claude model that reads PDFs [claude-sonnet-5-5]
 //	COOKBOOK_LOG                 debug, info, warn, error [info]
 package main
 

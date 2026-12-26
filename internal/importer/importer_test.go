@@ -69,7 +69,7 @@ func fakeAPI(t *testing.T, status int, stop, text string, got *map[string]any) *
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]any{
-			"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+			"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-sonnet-5-5",
 			"content":     []map[string]any{{"type": "text", "text": text}},
 			"stop_reason": stop, "stop_details": nil,
 			"usage": map[string]any{"input_tokens": 10, "output_tokens": 10},

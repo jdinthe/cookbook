@@ -31,7 +31,7 @@ Settings are read from environment variables. The full list is at the top of
 | `COOKBOOK_OIDC_GROUP` | Optional: only members of this group may sign in |
 | `COOKBOOK_API_TOKENS` | Optional, comma-separated: read-only tokens for `/api` and `/export.zip` |
 | `ANTHROPIC_API_KEY` | Turns on PDF import: Claude reads each PDF into a draft for review |
-| `COOKBOOK_MODEL` | Model that reads PDFs (default `claude-opus-5-5`) |
+| `COOKBOOK_MODEL` | Model that reads PDFs (default `claude-sonnet-5-5`) |
 | `COOKBOOK_DEV_USER` | Turns sign-in **off** and acts as this name. For local development only. |
 
 ## Data

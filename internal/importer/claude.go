@@ -22,7 +22,7 @@ type Extractor interface {
 }
 
 // DefaultModel reads PDFs unless COOKBOOK_MODEL says otherwise.
-const DefaultModel = "claude-opus-5-5"
+const DefaultModel = "claude-sonnet-5-5"
 
 // Claude extracts recipes with the Claude API.
 type Claude struct {
