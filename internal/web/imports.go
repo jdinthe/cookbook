@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/jdinthe/cookbook/internal/importer"
@@ -59,12 +60,16 @@ func (s *Server) importPDFs(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, target, http.StatusSeeOther)
 }
 
+// reviewData splits drafts into sections, oldest first, so new arrivals land
+// at the end of their section rather than pushing the page down.
 type reviewData struct {
-	Drafts []*recipe.Recipe
-	Busy   bool // something is still being read: refresh the page
-	Ready  int  // read and waiting, for "Save all"
-	Dups   int  // read, but held back as likely duplicates
-	Failed int
+	Ready     []*recipe.Recipe // read and waiting: what "Save all" saves
+	Attention []*recipe.Recipe // likely duplicates and failures
+	Reading   []*recipe.Recipe
+	Waiting   []*recipe.Recipe
+	Dups      int
+	Failed    int
+	Busy      bool // something is still being read: the page updates itself
 }
 
 // heldAsDuplicate: read, but kept back from "Save all" or "Skip review"
@@ -79,21 +84,25 @@ func (s *Server) review(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	d := reviewData{Drafts: list}
+	sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })
+	var d reviewData
 	for _, rec := range list {
-		switch rec.ImportState {
-		case recipe.ImportQueued, recipe.ImportReading:
-			d.Busy = true
-		case recipe.ImportReady:
-			if heldAsDuplicate(rec) {
-				d.Dups++
-			} else {
-				d.Ready++
-			}
-		case recipe.ImportFailed:
+		switch {
+		case rec.ImportState == recipe.ImportQueued:
+			d.Waiting = append(d.Waiting, rec)
+		case rec.ImportState == recipe.ImportReading:
+			d.Reading = append(d.Reading, rec)
+		case rec.ImportState == recipe.ImportFailed:
 			d.Failed++
+			d.Attention = append(d.Attention, rec)
+		case heldAsDuplicate(rec):
+			d.Dups++
+			d.Attention = append(d.Attention, rec)
+		default:
+			d.Ready = append(d.Ready, rec)
 		}
 	}
+	d.Busy = len(d.Reading)+len(d.Waiting) > 0
 	s.render(w, r, http.StatusOK, "review", "Needs review", d)
 }
 

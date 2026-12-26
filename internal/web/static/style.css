@@ -478,3 +478,9 @@ a.chip:hover { border-color: var(--moss); }
 .trust input { width: 18px; height: 18px; accent-color: var(--forest); }
 .save-all { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
 .state-duplicate { background: var(--warn-bg); color: var(--text); }
+.review-section { margin-top: 26px; }
+.review-section h2 { font-size: 1.15rem; display: flex; align-items: baseline; gap: 8px; }
+.review-section h2 .muted { font-family: var(--sans); font-size: .9rem; font-weight: 600; }
+.waiting { margin-top: 8px; }
+.waiting summary { cursor: pointer; color: var(--muted); padding: 6px 2px; }
+.waiting .list { margin-top: 8px; }

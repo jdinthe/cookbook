@@ -21,6 +21,7 @@ var funcs = template.FuncMap{
 		return out
 	},
 	"lines": func(l []string) string { return strings.Join(l, "\n") },
+	"add":   func(a, b int) int { return a + b },
 	"join":  strings.Join,
 	"date":  func(t time.Time) string { return t.Format("Jan 2, 2006") },
 	"thumb": func(p *recipe.Photo) string { return fmt.Sprintf("/photos/%d_thumb.jpg", p.ID) },

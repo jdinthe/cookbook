@@ -1,35 +1,7 @@
-{{define "head"}}{{if .Data.Busy}}<meta http-equiv="refresh" content="4">{{end}}{{end}}
-{{define "content"}}{{with .Data}}
-<div class="page-head">
-  <h1>Needs review</h1>
-  <p class="muted">Imported recipes wait here until someone checks them against the PDF and saves them.</p>
-  {{if or .Ready .Dups .Failed}}
-  <div class="save-all">
-    {{if .Ready}}
-    <form method="post" action="/review/save-all" data-confirm="Save {{plural .Ready "recipe" "recipes"}} without reviewing them? Anything that looks like a duplicate stays here.">
-      <button class="button" type="submit">Save all {{.Ready}} ready</button>
-    </form>
-    {{end}}
-    {{if .Dups}}
-    <form method="post" action="/review/discard" data-confirm="Discard {{plural .Dups "likely duplicate" "likely duplicates"}}? You can restore them from Recently deleted for 30 days.">
-      <input type="hidden" name="which" value="duplicates">
-      <button class="button button-danger" type="submit">Discard {{.Dups}} {{if eq .Dups 1}}duplicate{{else}}duplicates{{end}}</button>
-    </form>
-    {{end}}
-    {{if .Failed}}
-    <form method="post" action="/review/discard" data-confirm="Discard {{plural .Failed "failed import" "failed imports"}}? You can restore them from Recently deleted for 30 days.">
-      <input type="hidden" name="which" value="failed">
-      <button class="button button-danger" type="submit">Discard {{.Failed}} failed</button>
-    </form>
-    {{end}}
-  </div>
-  {{end}}
-</div>
-{{if .Drafts}}
-<ul class="list" role="list">
-  {{range .Drafts}}
-  <li class="list-row">
-    {{$dup := and (eq .ImportState "ready") .ImportError}}
+{{define "head"}}{{if .Data.Busy}}<noscript><meta http-equiv="refresh" content="6"></noscript>{{end}}{{end}}
+
+{{define "row"}}{{$dup := and (eq .ImportState "ready") .ImportError}}
+  <li class="list-row" id="draft-{{.ID}}">
     <span class="state state-{{if $dup}}duplicate{{else}}{{.ImportState}}{{end}}">{{if eq .ImportState "queued"}}Waiting{{else if eq .ImportState "reading"}}Reading…{{else if eq .ImportState "failed"}}Failed{{else if $dup}}Duplicate?{{else}}Ready{{end}}</span>
     <span class="list-main">
       {{if eq .ImportState "ready" ""}}<a href="/recipes/{{.ID}}/edit"><strong>{{.Name}}</strong>{{if .Authors}} <span class="muted">by {{.Byline}}</span>{{end}}</a>
@@ -46,10 +18,67 @@
     <form method="post" action="/recipes/{{.ID}}/delete"><button class="icon-button icon-danger" type="submit" title="Discard" aria-label="Discard {{.Name}}">✕</button></form>
     {{end}}
   </li>
-  {{end}}
-</ul>
-{{if .Busy}}<p class="muted small">This page refreshes while Claude reads.</p>{{end}}
-{{else}}
-<div class="empty"><p class="empty-title">All caught up.</p><p><a class="button" href="/import">Import PDFs</a></p></div>
 {{end}}
+
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <h1>Needs review</h1>
+  <p class="muted">Imported recipes wait here until someone checks them against the PDF and saves them.</p>
+</div>
+{{/* Everything below is swapped in place while Claude reads, so the page never jumps. */}}
+<div id="review" data-live="{{if .Busy}}1{{end}}">
+  {{if or .Ready .Attention .Reading .Waiting}}
+  {{if or .Ready .Dups .Failed}}
+  <div class="save-all">
+    {{if .Ready}}
+    <form method="post" action="/review/save-all" data-confirm="Save {{plural (len .Ready) "recipe" "recipes"}} without reviewing them? Anything that looks like a duplicate stays here.">
+      <button class="button" type="submit">Save all {{len .Ready}} ready</button>
+    </form>
+    {{end}}
+    {{if .Dups}}
+    <form method="post" action="/review/discard" data-confirm="Discard {{plural .Dups "likely duplicate" "likely duplicates"}}? You can restore them from Recently deleted for 30 days.">
+      <input type="hidden" name="which" value="duplicates">
+      <button class="button button-danger" type="submit">Discard {{.Dups}} {{if eq .Dups 1}}duplicate{{else}}duplicates{{end}}</button>
+    </form>
+    {{end}}
+    {{if .Failed}}
+    <form method="post" action="/review/discard" data-confirm="Discard {{plural .Failed "failed import" "failed imports"}}? You can restore them from Recently deleted for 30 days.">
+      <input type="hidden" name="which" value="failed">
+      <button class="button button-danger" type="submit">Discard {{.Failed}} failed</button>
+    </form>
+    {{end}}
+  </div>
+  {{end}}
+
+  {{if .Ready}}
+  <section class="review-section">
+    <h2>Ready for review <span class="muted">{{len .Ready}}</span></h2>
+    <ul class="list" role="list">{{range .Ready}}{{template "row" .}}{{end}}</ul>
+  </section>
+  {{end}}
+
+  {{if .Attention}}
+  <section class="review-section">
+    <h2>Needs a look <span class="muted">{{len .Attention}}</span></h2>
+    <ul class="list" role="list">{{range .Attention}}{{template "row" .}}{{end}}</ul>
+  </section>
+  {{end}}
+
+  {{if or .Reading .Waiting}}
+  <section class="review-section">
+    <h2>Still reading <span class="muted">{{add (len .Reading) (len .Waiting)}}</span></h2>
+    {{if .Reading}}<ul class="list" role="list">{{range .Reading}}{{template "row" .}}{{end}}</ul>{{end}}
+    {{if .Waiting}}
+    <details class="waiting" id="waiting">
+      <summary>{{plural (len .Waiting) "more PDF" "more PDFs"}} waiting their turn</summary>
+      <ul class="list" role="list">{{range .Waiting}}{{template "row" .}}{{end}}</ul>
+    </details>
+    {{end}}
+    <p class="muted small">This list updates as Claude reads; your place on the page stays put.</p>
+  </section>
+  {{end}}
+  {{else}}
+  <div class="empty"><p class="empty-title">All caught up.</p><p><a class="button" href="/import">Import PDFs</a></p></div>
+  {{end}}
+</div>
 {{end}}{{end}}

@@ -125,9 +125,37 @@
     $$("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
 
     // Confirm before deleting.
-    $$("form[data-confirm]").forEach((f) => f.addEventListener("submit", (e) => {
-      if (!confirm(f.dataset.confirm)) e.preventDefault();
-    }));
+    document.addEventListener("submit", (e) => {
+      const f = e.target.closest("form[data-confirm]");
+      if (f && !confirm(f.dataset.confirm)) e.preventDefault();
+    });
+
+    // Needs review: while Claude reads, fetch the page every few seconds and
+    // swap in just the list, so the scroll position and open sections stay.
+    const live = $("#review[data-live]");
+    if (live) {
+      const tick = async () => {
+        if (live.dataset.live !== "1") return;
+        if (document.visibilityState === "visible") {
+          try {
+            const res = await fetch(location.pathname, { headers: { "X-Requested-With": "fetch" } });
+            const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+            const next = $("#review", doc);
+            if (next && next.innerHTML !== live.innerHTML) {
+              const open = $("#waiting", live)?.open;
+              live.innerHTML = next.innerHTML;
+              live.dataset.live = next.dataset.live;
+              const w = $("#waiting", live);
+              if (w && open) w.open = true;
+              const count = $(".review-link .count"), nextCount = $(".review-link .count", doc);
+              if (count && nextCount) count.textContent = nextCount.textContent;
+            }
+          } catch (err) { /* try again next tick */ }
+        }
+        setTimeout(tick, 4000);
+      };
+      setTimeout(tick, 4000);
+    }
 
     // Checkboxes that remember their last setting on this device.
     $$("input[data-remember]").forEach((c) => {
