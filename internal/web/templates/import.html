@@ -1,0 +1,26 @@
+{{define "content"}}
+<div class="page-head">
+  <h1>Add recipes</h1>
+</div>
+<div class="add-options">
+  <section class="panel">
+    <h2>Import PDFs</h2>
+    {{if .Data}}
+    <p class="muted">Pick one or many recipe PDFs, such as NYT Cooking printouts. Claude reads each one and fills in a draft. You check the draft against the PDF before it goes in the cookbook.</p>
+    <form method="post" action="/import" enctype="multipart/form-data" class="dropzone" data-dropzone>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <label class="button">Choose PDFs<input type="file" name="pdfs" accept="application/pdf,.pdf" multiple required data-autoupload hidden></label>
+      <p class="muted small">or drop them here</p>
+      <noscript><button class="button" type="submit">Upload</button></noscript>
+    </form>
+    {{else}}
+    <p class="notice notice-warn">PDF import is off. Set <code>ANTHROPIC_API_KEY</code> to turn it on.</p>
+    {{end}}
+  </section>
+  <section class="panel">
+    <h2>Type one in</h2>
+    <p class="muted">For a family recipe or a cookbook page: fill in the form yourself.</p>
+    <p><a class="button button-quiet" href="/recipes/new">Add by hand</a></p>
+  </section>
+</div>
+{{end}}

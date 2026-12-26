@@ -1,0 +1,30 @@
+{{define "head"}}{{if .Data.Busy}}<meta http-equiv="refresh" content="4">{{end}}{{end}}
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <h1>Needs review</h1>
+  <p class="muted">Imported recipes wait here until someone checks them against the PDF and saves them.</p>
+</div>
+{{if .Drafts}}
+<ul class="list" role="list">
+  {{range .Drafts}}
+  <li class="list-row">
+    <span class="state state-{{.ImportState}}">{{if eq .ImportState "queued"}}Waiting{{else if eq .ImportState "reading"}}Reading…{{else if eq .ImportState "failed"}}Failed{{else}}Ready{{end}}</span>
+    <span class="list-main">
+      {{if eq .ImportState "ready" ""}}<a href="/recipes/{{.ID}}/edit"><strong>{{.Name}}</strong>{{if .Authors}} <span class="muted">by {{.Byline}}</span>{{end}}</a>
+      {{else}}<strong>{{.Name}}</strong>{{end}}
+      {{if .ImportError}}<span class="small error-text">{{.ImportError}}</span>{{end}}
+    </span>
+    {{if eq .ImportState "failed"}}
+    <form method="post" action="/recipes/{{.ID}}/retry"><button class="button button-quiet" type="submit">Try again</button></form>
+    <a class="button button-quiet" href="/recipes/{{.ID}}/edit">Fill in by hand</a>
+    {{else if eq .ImportState "ready" ""}}
+    <a class="button" href="/recipes/{{.ID}}/edit">Review</a>
+    {{end}}
+  </li>
+  {{end}}
+</ul>
+{{if .Busy}}<p class="muted small">This page refreshes while Claude reads.</p>{{end}}
+{{else}}
+<div class="empty"><p class="empty-title">All caught up.</p><p><a class="button" href="/import">Import PDFs</a></p></div>
+{{end}}
+{{end}}{{end}}

@@ -74,6 +74,9 @@ var migrations = []string{
 		tokenize = 'unicode61 remove_diacritics 2'
 	);
 	CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+
+	`ALTER TABLE recipes ADD COLUMN import_state TEXT NOT NULL DEFAULT '';
+	ALTER TABLE recipes ADD COLUMN import_error TEXT NOT NULL DEFAULT '';`,
 }
 
 // Open opens (creating if needed) the database at path and brings its schema
@@ -144,10 +147,10 @@ func (s *Store) Create(ctx context.Context, r *recipe.Recipe) (int64, error) {
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx, `INSERT INTO recipes
-		(slug, status, rating, name, name_key, byline, source, source_key, doc, added_by, original, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		(slug, status, rating, name, name_key, byline, source, source_key, doc, added_by, original, import_state, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		recipe.Slug(r.Name), r.Status, r.Rating, r.Name, recipe.Key(r.Name), r.Byline(), r.Source,
-		recipe.Key(r.Source), string(doc), r.AddedBy, r.Original, now.Unix(), now.Unix())
+		recipe.Key(r.Source), string(doc), r.AddedBy, r.Original, r.ImportState, now.Unix(), now.Unix())
 	if err != nil {
 		return 0, err
 	}
@@ -219,7 +222,7 @@ func writeIndex(ctx context.Context, tx *sql.Tx, id int64, c *recipe.Content) er
 	return err
 }
 
-const recipeCols = `r.id, r.slug, r.status, r.rating, r.doc, r.added_by, r.original, r.created_at, r.updated_at, r.deleted_at`
+const recipeCols = `r.id, r.slug, r.status, r.rating, r.doc, r.added_by, r.original, r.created_at, r.updated_at, r.deleted_at, r.import_state, r.import_error`
 
 type scanner interface{ Scan(...any) error }
 
@@ -230,7 +233,7 @@ func scanRecipe(sc scanner) (*recipe.Recipe, error) {
 		created, updated int64
 		deleted          sql.NullInt64
 	)
-	if err := sc.Scan(&r.ID, &r.Slug, &r.Status, &r.Rating, &doc, &r.AddedBy, &r.Original, &created, &updated, &deleted); err != nil {
+	if err := sc.Scan(&r.ID, &r.Slug, &r.Status, &r.Rating, &doc, &r.AddedBy, &r.Original, &created, &updated, &deleted, &r.ImportState, &r.ImportError); err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal([]byte(doc), &r.Content); err != nil {
@@ -266,6 +269,31 @@ func (s *Store) SetRating(ctx context.Context, id int64, rating int) error {
 		return fmt.Errorf("rating must be 0-5")
 	}
 	return s.exec1(ctx, `UPDATE recipes SET rating = ?, updated_at = ? WHERE id = ?`, rating, s.now().Unix(), id)
+}
+
+// SetImport records a draft's import progress.
+func (s *Store) SetImport(ctx context.Context, id int64, state, msg string) error {
+	return s.exec1(ctx, `UPDATE recipes SET import_state = ?, import_error = ? WHERE id = ?`, state, msg, id)
+}
+
+// PendingImports lists drafts waiting to be read, oldest first, including
+// any that were being read when the app last stopped.
+func (s *Store) PendingImports(ctx context.Context) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM recipes WHERE deleted_at IS NULL AND status = 'draft'
+		AND import_state IN ('queued', 'reading') ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }
 
 // SetOriginal records the file name of a recipe's imported PDF.

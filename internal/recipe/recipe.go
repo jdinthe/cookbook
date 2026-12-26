@@ -19,6 +19,14 @@ const (
 	StatusSaved = "saved"
 )
 
+// Import states of a draft.
+const (
+	ImportQueued  = "queued"
+	ImportReading = "reading"
+	ImportReady   = "ready"
+	ImportFailed  = "failed"
+)
+
 // Content is the part of a recipe that a person edits. It is what the
 // editor form shows and what is stored as the recipe's document.
 type Content struct {
@@ -58,7 +66,11 @@ type Recipe struct {
 	UpdatedAt time.Time
 	DeletedAt *time.Time
 	Original  string // file name of the imported PDF under originals/, if any
-	Photos    []Photo
+	// Import progress of a draft: queued, reading, ready or failed ("" for
+	// recipes not imported).
+	ImportState string
+	ImportError string
+	Photos      []Photo
 	Content
 }
 

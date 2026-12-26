@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/jdinthe/cookbook/internal/auth"
+	"github.com/jdinthe/cookbook/internal/importer"
 	"github.com/jdinthe/cookbook/internal/store"
 )
 
@@ -34,6 +35,7 @@ const TrashDays = 30
 type Config struct {
 	Store   *store.Store
 	Auth    *auth.Auth
+	Imports *importer.Queue
 	DataDir string // photos/ and originals/ live here
 	BaseURL string
 	Version string
@@ -84,6 +86,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /logout", s.logout)
 
 	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /import", s.importPage)
+	mux.HandleFunc("POST /import", s.importPDFs)
+	mux.HandleFunc("GET /review", s.review)
+	mux.HandleFunc("POST /recipes/{id}/retry", s.retryImport)
 	mux.HandleFunc("GET /recipes/new", s.newRecipe)
 	mux.HandleFunc("POST /recipes", s.createRecipe)
 	mux.HandleFunc("GET /recipes/{id}", s.showRecipe)
@@ -192,6 +198,7 @@ type page struct {
 	Path    string
 	Flash   string
 	Error   string
+	Review  int // drafts waiting for review
 	Data    any
 }
 
@@ -204,6 +211,9 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, code int, name, 
 	p := page{
 		Title: title, User: userOf(r), Dev: s.Auth.Dev(), Version: s.Version, Path: r.URL.Path,
 		Flash: r.URL.Query().Get("flash"), Error: r.URL.Query().Get("error"), Data: data,
+	}
+	if p.User != nil {
+		p.Review, _ = s.Store.Count(r.Context(), "draft")
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")

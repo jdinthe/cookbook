@@ -20,6 +20,8 @@
 //	COOKBOOK_DEV_USER            skip sign-in, acting as this name (local development only)
 //	COOKBOOK_API_TOKENS          comma-separated read-only API tokens (optional)
 //	COOKBOOK_SESSION_KEY         cookie signing key (optional: one is generated and kept in the database)
+//	ANTHROPIC_API_KEY            Claude API key; turns on PDF import (optional)
+//	COOKBOOK_MODEL               Claude model that reads PDFs [claude-opus-5-5]
 //	COOKBOOK_LOG                 debug, info, warn, error [info]
 package main
 
@@ -41,6 +43,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/jdinthe/cookbook/internal/auth"
+	"github.com/jdinthe/cookbook/internal/importer"
 	"github.com/jdinthe/cookbook/internal/store"
 	"github.com/jdinthe/cookbook/internal/web"
 )
@@ -128,7 +131,14 @@ func run(cmd string, args []string) error {
 	if err != nil {
 		return err
 	}
-	srv, err := web.New(web.Config{Store: st, Auth: a, DataDir: dataDir, BaseURL: baseURL, Version: version})
+	var extract importer.Extractor
+	if key := os.Getenv("ANTHROPIC_API_KEY"); key != "" {
+		extract = importer.NewClaude(key, env("COOKBOOK_MODEL", importer.DefaultModel))
+	} else {
+		slog.Info("PDF import is off: ANTHROPIC_API_KEY isn't set")
+	}
+	queue := importer.NewQueue(st, dataDir, extract)
+	srv, err := web.New(web.Config{Store: st, Auth: a, Imports: queue, DataDir: dataDir, BaseURL: baseURL, Version: version})
 	if err != nil {
 		return err
 	}
@@ -151,6 +161,7 @@ func run(cmd string, args []string) error {
 		IdleTimeout:       2 * time.Minute,
 	}
 	go srv.PurgeLoop(ctx)
+	go queue.Run(ctx)
 	errc := make(chan error, 1)
 	go func() { errc <- hs.ListenAndServe() }()
 	slog.Info("cookbook running", "version", version, "listen", listen, "url", baseURL, "data", dataDir)

@@ -16,6 +16,9 @@ docker compose run --rm cookbook seed  # optional: made-up demo recipes
 
 Data lives in `./dev-data`. To start over, delete that folder.
 
+To try PDF import locally, export `ANTHROPIC_API_KEY` before running
+`docker compose up`. The compose file passes it through.
+
 ## Settings
 
 Settings are read from environment variables. The full list is at the top of
@@ -27,6 +30,8 @@ Settings are read from environment variables. The full list is at the top of
 | `COOKBOOK_OIDC_ISSUER`, `COOKBOOK_OIDC_CLIENT_ID`, `COOKBOOK_OIDC_CLIENT_SECRET` | Sign-in through any OpenID Connect provider. The callback is `<base>/auth/callback`. |
 | `COOKBOOK_OIDC_GROUP` | Optional: only members of this group may sign in |
 | `COOKBOOK_API_TOKENS` | Optional, comma-separated: read-only tokens for `/api` and `/export.zip` |
+| `ANTHROPIC_API_KEY` | Turns on PDF import: Claude reads each PDF into a draft for review |
+| `COOKBOOK_MODEL` | Model that reads PDFs (default `claude-opus-5-5`) |
 | `COOKBOOK_DEV_USER` | Turns sign-in **off** and acts as this name. For local development only. |
 
 ## Data

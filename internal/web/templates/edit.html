@@ -1,7 +1,13 @@
-{{define "content"}}{{with .Data}}{{$r := .R}}
+{{define "head"}}{{if eq .Data.R.ImportState "queued" "reading"}}<meta http-equiv="refresh" content="4">{{end}}{{end}}
+{{define "content"}}{{with .Data}}{{$r := .R}}{{$draft := eq $r.Status "draft"}}
 <div class="page-head">
-  {{if .New}}<h1>Add a recipe</h1>{{else}}<p class="eyebrow"><a href="/recipes/{{$r.ID}}/{{$r.Slug}}">← {{$r.Name}}</a></p><h1>Edit recipe</h1>{{end}}
+  {{if .New}}<h1>Add a recipe</h1>
+  {{else if $draft}}<p class="eyebrow"><a href="/review">← Needs review</a></p><h1>Review import</h1>
+  {{else}}<p class="eyebrow"><a href="/recipes/{{$r.ID}}/{{$r.Slug}}">← {{$r.Name}}</a></p><h1>Edit recipe</h1>{{end}}
 </div>
+{{if eq $r.ImportState "queued" "reading"}}<p class="notice notice-warn">Claude is still reading this PDF. This page refreshes when it's done.</p>
+{{else if eq $r.ImportState "failed"}}<p class="notice notice-error">Claude couldn't read this PDF: {{$r.ImportError}}. Fill it in by hand, or <a href="/review">try again from Needs review</a>.</p>
+{{else if $draft}}<p class="notice notice-ok">Check the draft against the PDF, fix anything that's off, then save it to the cookbook.</p>{{end}}
 
 {{with .Problem}}<p class="notice notice-error" role="alert">{{.}}</p>{{end}}
 {{if .Duplicates}}
@@ -11,6 +17,15 @@
 </div>
 {{end}}
 
+<div class="{{if $r.Original}}review-layout{{end}}">
+{{if $r.Original}}
+<aside class="pdf-pane">
+  <object data="/recipes/{{$r.ID}}/original.pdf#view=FitH" type="application/pdf" aria-label="The imported PDF">
+    <p class="muted"><a href="/recipes/{{$r.ID}}/original.pdf" target="_blank">Open the PDF</a></p>
+  </object>
+  <a class="small" href="/recipes/{{$r.ID}}/original.pdf" target="_blank">Open the PDF in a new tab</a>
+</aside>
+{{end}}
 <form class="editor" method="post" action="{{if .New}}/recipes{{else}}/recipes/{{$r.ID}}{{end}}" enctype="multipart/form-data">
   <fieldset>
     <label class="field field-wide">
@@ -89,10 +104,13 @@
   </fieldset>
 
   <div class="actions">
-    <button class="button" type="submit">{{if .New}}Add recipe{{else}}Save{{end}}</button>
-    <a class="button button-quiet" href="{{if .New}}/{{else}}/recipes/{{$r.ID}}/{{$r.Slug}}{{end}}">Cancel</a>
+    <button class="button" type="submit">{{if .New}}Add recipe{{else if $draft}}Save to cookbook{{else}}Save{{end}}</button>
+    {{if $draft}}<button class="button button-danger" type="submit" form="discard">Discard</button>
+    {{else}}<a class="button button-quiet" href="{{if .New}}/{{else}}/recipes/{{$r.ID}}/{{$r.Slug}}{{end}}">Cancel</a>{{end}}
   </div>
 </form>
+</div>
+{{if $draft}}<form id="discard" method="post" action="/recipes/{{$r.ID}}/delete" data-confirm="Discard this import?"></form>{{end}}
 
 {{if $r.Photos}}
 <section class="photo-manager">

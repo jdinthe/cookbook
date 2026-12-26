@@ -103,8 +103,22 @@
       }
     }));
 
+    // Drop PDFs onto the import box.
+    $$("[data-dropzone]").forEach((z) => {
+      const input = $("input[type=file]", z);
+      ["dragenter", "dragover"].forEach((t) => z.addEventListener(t, (e) => { e.preventDefault(); z.classList.add("over"); }));
+      ["dragleave", "drop"].forEach((t) => z.addEventListener(t, () => z.classList.remove("over")));
+      z.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (!e.dataTransfer.files.length) return;
+        input.files = e.dataTransfer.files;
+        input.dispatchEvent(new Event("change"));
+      });
+    });
+
     // Tag suggestions add to the tag field.
     const tagInput = $("[data-tag-input]");
+    if (!tagInput) return;
     $$("[data-add-tag]").forEach((b) => b.addEventListener("click", () => {
       const tags = tagInput.value.split(",").map((t) => t.trim()).filter(Boolean);
       const t = b.dataset.addTag;

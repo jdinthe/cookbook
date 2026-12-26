@@ -139,6 +139,10 @@ func (s *Server) showRecipe(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	if rec.Status == recipe.StatusDraft && rec.DeletedAt == nil {
+		http.Redirect(w, r, fmt.Sprintf("/recipes/%d/edit", id), http.StatusSeeOther)
+		return
+	}
 	s.render(w, r, http.StatusOK, "recipe", rec.Name, showData{R: rec, JSONLD: rec.SchemaOrg(s.BaseURL)})
 }
 
@@ -158,7 +162,10 @@ func (s *Server) form(w http.ResponseWriter, r *http.Request, code int, d formDa
 	d.Tags, _ = s.Store.Tags(ctx)
 	d.Sources, _ = s.Store.Sources(ctx)
 	title := "Add a recipe"
-	if !d.New {
+	if d.R.Status == recipe.StatusDraft {
+		title = "Review " + d.R.Name
+		d.Duplicates, _ = s.Store.Duplicates(ctx, d.R.ID, &d.R.Content)
+	} else if !d.New {
 		title = "Edit " + d.R.Name
 		d.Duplicates, _ = s.Store.Duplicates(ctx, d.R.ID, &d.R.Content)
 	}
@@ -298,8 +305,16 @@ func (s *Server) rateRecipe(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) deleteRecipe(w http.ResponseWriter, r *http.Request) {
 	id, _ := pathID(r)
-	if err := s.Store.Delete(r.Context(), id); err != nil {
+	rec, err := s.Store.Get(r.Context(), id)
+	if err == nil {
+		err = s.Store.Delete(r.Context(), id)
+	}
+	if err != nil {
 		s.fail(w, r, err)
+		return
+	}
+	if rec.Status == recipe.StatusDraft {
+		http.Redirect(w, r, withMsg("/review", "flash", "Discarded “"+rec.Name+"”."), http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/?deleted=%d", id), http.StatusSeeOther)

@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"image"
 	"image/color"
@@ -15,8 +16,11 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jdinthe/cookbook/internal/auth"
+	"github.com/jdinthe/cookbook/internal/importer"
+	"github.com/jdinthe/cookbook/internal/recipe"
 	"github.com/jdinthe/cookbook/internal/store"
 )
 
@@ -43,7 +47,11 @@ func newEnv(t *testing.T, devUser string) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv, err := New(Config{Store: st, Auth: a, DataDir: dir, BaseURL: "http://cookbook.test", Version: "test"})
+	q := importer.NewQueue(st, dir, fakeReader{})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go q.Run(ctx)
+	srv, err := New(Config{Store: st, Auth: a, Imports: q, DataDir: dir, BaseURL: "http://cookbook.test", Version: "test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,4 +317,61 @@ func TestSteps(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("steps = %q", got)
 	}
+}
+
+type fakeReader struct{}
+
+func (fakeReader) Extract(context.Context, []byte) (recipe.Content, error) {
+	return recipe.Content{Name: "Shakshuka With Feta", Authors: []string{"Melissa Clark"}, Source: "NYT Cooking",
+		Ingredients: []string{"6 eggs"}, Steps: []string{"Cook."}}, nil
+}
+
+func TestImportFlow(t *testing.T) {
+	e := newEnv(t, "Sam")
+	body, ctype := multipartPDFs(t, map[string][]byte{"1014721-shakshuka-with-feta.pdf": []byte("%PDF-1.7 fake"), "notes.txt": []byte("hi")})
+	req := httptest.NewRequest("POST", "/import", body)
+	req.Header.Set("Content-Type", ctype)
+	rec := e.do(req)
+	loc := rec.Header().Get("Location")
+	if !strings.HasPrefix(loc, "/review") || !strings.Contains(loc, "notes.txt") {
+		t.Fatalf("import redirect %q", loc)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for !strings.Contains(e.get("/review").Body.String(), "by Melissa Clark") {
+		if time.Now().After(deadline) {
+			t.Fatal("import never became ready")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if !strings.Contains(e.get("/").Body.String(), `class="count">1<`) {
+		t.Error("no review count in the header")
+	}
+	if loc := e.get("/recipes/1").Header().Get("Location"); loc != "/recipes/1/edit" {
+		t.Errorf("draft not sent to review: %q", loc)
+	}
+	edit := e.get("/recipes/1/edit").Body.String()
+	if !strings.Contains(edit, "original.pdf") || !strings.Contains(edit, "Save to cookbook") {
+		t.Error("review page lacks the PDF or the save button")
+	}
+	if pdf := e.get("/recipes/1/original.pdf"); pdf.Code != 200 || !strings.HasPrefix(pdf.Body.String(), "%PDF") {
+		t.Errorf("original: %d", pdf.Code)
+	}
+	if strings.Contains(e.get("/").Body.String(), "Shakshuka With Feta</h2>") {
+		t.Error("draft listed before review")
+	}
+	e.post("/recipes/1", url.Values{"name": {"Shakshuka With Feta"}, "authors": {"Melissa Clark"}})
+	if !strings.Contains(e.get("/").Body.String(), "Shakshuka With Feta</h2>") {
+		t.Error("saved import not in the cookbook")
+	}
+}
+
+func multipartPDFs(t *testing.T, files map[string][]byte) (io.Reader, string) {
+	var b bytes.Buffer
+	mw := multipart.NewWriter(&b)
+	for name, data := range files {
+		fw, _ := mw.CreateFormFile("pdfs", name)
+		fw.Write(data)
+	}
+	mw.Close()
+	return &b, mw.FormDataContentType()
 }
