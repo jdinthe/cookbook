@@ -89,6 +89,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /import", s.importPage)
 	mux.HandleFunc("POST /import", s.importPDFs)
 	mux.HandleFunc("GET /review", s.review)
+	mux.HandleFunc("POST /review/save-all", s.saveAllReady)
 	mux.HandleFunc("POST /recipes/{id}/retry", s.retryImport)
 	mux.HandleFunc("GET /recipes/new", s.newRecipe)
 	mux.HandleFunc("POST /recipes", s.createRecipe)

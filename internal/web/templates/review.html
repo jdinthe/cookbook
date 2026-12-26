@@ -3,6 +3,12 @@
 <div class="page-head">
   <h1>Needs review</h1>
   <p class="muted">Imported recipes wait here until someone checks them against the PDF and saves them.</p>
+  {{if .Ready}}
+  <form method="post" action="/review/save-all" class="save-all" data-confirm="Save {{plural .Ready "recipe" "recipes"}} without reviewing them? Anything that looks like a duplicate stays here.">
+    <button class="button" type="submit">Save all {{.Ready}} ready</button>
+    <span class="muted small">Skips review. Likely duplicates stay here.</span>
+  </form>
+  {{end}}
 </div>
 {{if .Drafts}}
 <ul class="list" role="list">
@@ -12,7 +18,7 @@
     <span class="list-main">
       {{if eq .ImportState "ready" ""}}<a href="/recipes/{{.ID}}/edit"><strong>{{.Name}}</strong>{{if .Authors}} <span class="muted">by {{.Byline}}</span>{{end}}</a>
       {{else}}<strong>{{.Name}}</strong>{{end}}
-      {{if .ImportError}}<span class="small error-text">{{.ImportError}}</span>{{end}}
+      {{if .ImportError}}<span class="small {{if eq .ImportState "failed"}}error-text{{else}}muted{{end}}">{{.ImportError}}</span>{{end}}
     </span>
     {{if eq .ImportState "failed"}}
     <form method="post" action="/recipes/{{.ID}}/retry"><button class="button button-quiet" type="submit">Try again</button></form>

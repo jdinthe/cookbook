@@ -77,6 +77,8 @@ var migrations = []string{
 
 	`ALTER TABLE recipes ADD COLUMN import_state TEXT NOT NULL DEFAULT '';
 	ALTER TABLE recipes ADD COLUMN import_error TEXT NOT NULL DEFAULT '';`,
+
+	`ALTER TABLE recipes ADD COLUMN auto_save INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // Open opens (creating if needed) the database at path and brings its schema
@@ -147,10 +149,10 @@ func (s *Store) Create(ctx context.Context, r *recipe.Recipe) (int64, error) {
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx, `INSERT INTO recipes
-		(slug, status, rating, name, name_key, byline, source, source_key, doc, added_by, original, import_state, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		(slug, status, rating, name, name_key, byline, source, source_key, doc, added_by, original, import_state, auto_save, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		recipe.Slug(r.Name), r.Status, r.Rating, r.Name, recipe.Key(r.Name), r.Byline(), r.Source,
-		recipe.Key(r.Source), string(doc), r.AddedBy, r.Original, r.ImportState, now.Unix(), now.Unix())
+		recipe.Key(r.Source), string(doc), r.AddedBy, r.Original, r.ImportState, r.AutoSave, now.Unix(), now.Unix())
 	if err != nil {
 		return 0, err
 	}
@@ -222,7 +224,7 @@ func writeIndex(ctx context.Context, tx *sql.Tx, id int64, c *recipe.Content) er
 	return err
 }
 
-const recipeCols = `r.id, r.slug, r.status, r.rating, r.doc, r.added_by, r.original, r.created_at, r.updated_at, r.deleted_at, r.import_state, r.import_error`
+const recipeCols = `r.id, r.slug, r.status, r.rating, r.doc, r.added_by, r.original, r.created_at, r.updated_at, r.deleted_at, r.import_state, r.import_error, r.auto_save`
 
 type scanner interface{ Scan(...any) error }
 
@@ -233,7 +235,7 @@ func scanRecipe(sc scanner) (*recipe.Recipe, error) {
 		created, updated int64
 		deleted          sql.NullInt64
 	)
-	if err := sc.Scan(&r.ID, &r.Slug, &r.Status, &r.Rating, &doc, &r.AddedBy, &r.Original, &created, &updated, &deleted, &r.ImportState, &r.ImportError); err != nil {
+	if err := sc.Scan(&r.ID, &r.Slug, &r.Status, &r.Rating, &doc, &r.AddedBy, &r.Original, &created, &updated, &deleted, &r.ImportState, &r.ImportError, &r.AutoSave); err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal([]byte(doc), &r.Content); err != nil {
@@ -269,6 +271,11 @@ func (s *Store) SetRating(ctx context.Context, id int64, rating int) error {
 		return fmt.Errorf("rating must be 0-5")
 	}
 	return s.exec1(ctx, `UPDATE recipes SET rating = ?, updated_at = ? WHERE id = ?`, rating, s.now().Unix(), id)
+}
+
+// SetStatus moves a recipe between draft and saved.
+func (s *Store) SetStatus(ctx context.Context, id int64, status string) error {
+	return s.exec1(ctx, `UPDATE recipes SET status = ?, updated_at = ? WHERE id = ?`, status, s.now().Unix(), id)
 }
 
 // SetImport records a draft's import progress.

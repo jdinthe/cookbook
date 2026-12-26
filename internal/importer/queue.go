@@ -42,8 +42,9 @@ func NewQueue(st *store.Store, dataDir string, extract Extractor) *Queue {
 func (q *Queue) Enabled() bool { return q.extract != nil }
 
 // Add stores a PDF as a new draft and queues it. filename is only used to
-// name the draft until it's read.
-func (q *Queue) Add(ctx context.Context, filename string, data []byte, addedBy string) (int64, error) {
+// name the draft until it's read. With autoSave, the recipe goes straight
+// into the cookbook once read, unless it looks like a duplicate.
+func (q *Queue) Add(ctx context.Context, filename string, data []byte, addedBy string, autoSave bool) (int64, error) {
 	if !q.Enabled() {
 		return 0, errors.New("PDF import is off: set ANTHROPIC_API_KEY")
 	}
@@ -65,6 +66,7 @@ func (q *Queue) Add(ctx context.Context, filename string, data []byte, addedBy s
 	id, err := q.store.Create(ctx, &recipe.Recipe{
 		Status:      recipe.StatusDraft,
 		ImportState: recipe.ImportQueued,
+		AutoSave:    autoSave,
 		Original:    name,
 		AddedBy:     addedBy,
 		Content:     recipe.Content{Name: TitleFromFilename(filename)},
@@ -156,6 +158,33 @@ func (q *Queue) process(ctx context.Context, id int64) {
 	}
 	q.store.SetImport(ctx, id, recipe.ImportReady, "")
 	log.Info("imported", "name", c.Name, "cook", c.Byline(), "seconds", int(time.Since(start).Seconds()))
+	if r.AutoSave {
+		if _, err := q.SaveIfUnique(ctx, id); err != nil {
+			log.Error("saving without review", "err", err)
+		}
+	}
+}
+
+// SaveIfUnique saves a read draft into the cookbook without review, unless
+// it looks like a recipe that's already there; then it stays in Needs review
+// with a note saying which one. It reports whether it saved.
+func (q *Queue) SaveIfUnique(ctx context.Context, id int64) (bool, error) {
+	r, err := q.store.Get(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if r.Status != recipe.StatusDraft || r.ImportState != recipe.ImportReady || r.DeletedAt != nil {
+		return false, nil
+	}
+	dups, err := q.store.Duplicates(ctx, id, &r.Content)
+	if err != nil {
+		return false, err
+	}
+	if len(dups) > 0 {
+		msg := "Looks like a duplicate of “" + dups[0].Name + "”, so it's waiting for a look."
+		return false, q.store.SetImport(ctx, id, recipe.ImportReady, msg)
+	}
+	return true, q.store.SetStatus(ctx, id, recipe.StatusSaved)
 }
 
 // TitleFromFilename guesses a readable name from an upload's file name:

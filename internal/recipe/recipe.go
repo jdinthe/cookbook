@@ -70,7 +70,10 @@ type Recipe struct {
 	// recipes not imported).
 	ImportState string
 	ImportError string
-	Photos      []Photo
+	// AutoSave: once read, the import goes straight into the cookbook
+	// (unless it looks like a duplicate) instead of waiting for review.
+	AutoSave bool
+	Photos   []Photo
 	Content
 }
 

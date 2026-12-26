@@ -22,6 +22,7 @@ func (s *Server) importPDFs(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, withMsg("/import", "error", "The upload was too large or broken. Try fewer PDFs at a time."), http.StatusSeeOther)
 		return
 	}
+	trust := r.FormValue("trust") == "1"
 	var added int
 	var problems []string
 	for _, fh := range r.MultipartForm.File["pdfs"] {
@@ -33,7 +34,7 @@ func (s *Server) importPDFs(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(io.LimitReader(f, importer.MaxPDF+1))
 		f.Close()
 		if err == nil {
-			_, err = s.Imports.Add(r.Context(), fh.Filename, data, userOf(r).Name)
+			_, err = s.Imports.Add(r.Context(), fh.Filename, data, userOf(r).Name, trust)
 		}
 		if err != nil {
 			problems = append(problems, fh.Filename+": "+err.Error())
@@ -46,7 +47,11 @@ func (s *Server) importPDFs(w http.ResponseWriter, r *http.Request) {
 		target = "/import"
 	}
 	if added > 0 {
-		target = withMsg(target, "flash", fmt.Sprintf("Added %s. Claude is reading them now.", plural(added, "PDF", "PDFs")))
+		msg := fmt.Sprintf("Added %s. Claude is reading them now.", plural(added, "PDF", "PDFs"))
+		if trust {
+			msg += " Each one goes straight into the cookbook once it's read, unless it looks like a duplicate."
+		}
+		target = withMsg(target, "flash", msg)
 	}
 	if len(problems) > 0 {
 		target = withMsg(target, "error", "Not added: "+strings.Join(problems, "; "))
@@ -57,6 +62,7 @@ func (s *Server) importPDFs(w http.ResponseWriter, r *http.Request) {
 type reviewData struct {
 	Drafts []*recipe.Recipe
 	Busy   bool // something is still being read: refresh the page
+	Ready  int  // read and waiting, for "Save all"
 }
 
 func (s *Server) review(w http.ResponseWriter, r *http.Request) {
@@ -67,11 +73,45 @@ func (s *Server) review(w http.ResponseWriter, r *http.Request) {
 	}
 	d := reviewData{Drafts: list}
 	for _, rec := range list {
-		if rec.ImportState == recipe.ImportQueued || rec.ImportState == recipe.ImportReading {
+		switch rec.ImportState {
+		case recipe.ImportQueued, recipe.ImportReading:
 			d.Busy = true
+		case recipe.ImportReady:
+			d.Ready++
 		}
 	}
 	s.render(w, r, http.StatusOK, "review", "Needs review", d)
+}
+
+// saveAllReady saves every read draft without review, except ones that look
+// like duplicates.
+func (s *Server) saveAllReady(w http.ResponseWriter, r *http.Request) {
+	list, _, err := s.Store.Search(r.Context(), store.Query{Status: recipe.StatusDraft})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	saved, held := 0, 0
+	for _, rec := range list {
+		if rec.ImportState != recipe.ImportReady {
+			continue
+		}
+		ok, err := s.Imports.SaveIfUnique(r.Context(), rec.ID)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		if ok {
+			saved++
+		} else {
+			held++
+		}
+	}
+	msg := fmt.Sprintf("Saved %s to the cookbook.", plural(saved, "recipe", "recipes"))
+	if held > 0 {
+		msg += fmt.Sprintf(" %s like duplicates and %s still here.", plural(held, "looks", "look"), map[bool]string{true: "is", false: "are"}[held == 1])
+	}
+	http.Redirect(w, r, withMsg("/review", "flash", msg), http.StatusSeeOther)
 }
 
 func (s *Server) retryImport(w http.ResponseWriter, r *http.Request) {

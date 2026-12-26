@@ -129,6 +129,13 @@
       if (!confirm(f.dataset.confirm)) e.preventDefault();
     }));
 
+    // Checkboxes that remember their last setting on this device.
+    $$("input[data-remember]").forEach((c) => {
+      const key = "remember:" + c.dataset.remember;
+      c.checked = localStorage.getItem(key) === "1";
+      c.addEventListener("change", () => localStorage.setItem(key, c.checked ? "1" : "0"));
+    });
+
     // Upload as soon as photos are picked.
     $$("input[data-autoupload]").forEach((i) => i.addEventListener("change", () => {
       if (i.files.length) {

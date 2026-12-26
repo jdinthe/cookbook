@@ -137,10 +137,10 @@ func TestQueue(t *testing.T) {
 	defer st.Close()
 	q := NewQueue(st, dir, fakeExtractor{content: recipe.Content{Name: "Shakshuka", Authors: []string{"Melissa Clark"}}})
 
-	if _, err := q.Add(ctx, "photo.jpg", []byte("\xff\xd8 not a pdf"), "Sam"); !errors.Is(err, ErrNotPDF) {
+	if _, err := q.Add(ctx, "photo.jpg", []byte("\xff\xd8 not a pdf"), "Sam", false); !errors.Is(err, ErrNotPDF) {
 		t.Errorf("non-PDF: %v", err)
 	}
-	id, err := q.Add(ctx, "1014721-shakshuka-with-feta.pdf", []byte("%PDF-1.7"), "Sam")
+	id, err := q.Add(ctx, "1014721-shakshuka-with-feta.pdf", []byte("%PDF-1.7"), "Sam", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestQueueFailure(t *testing.T) {
 	st, _ := store.Open(filepath.Join(dir, "db"))
 	defer st.Close()
 	q := NewQueue(st, dir, fakeExtractor{err: errors.New("credit balance is too low")})
-	id, _ := q.Add(ctx, "x.pdf", []byte("%PDF-1.7"), "Sam")
+	id, _ := q.Add(ctx, "x.pdf", []byte("%PDF-1.7"), "Sam", false)
 	q.process(ctx, id)
 	r, _ := st.Get(ctx, id)
 	if r.ImportState != recipe.ImportFailed || !strings.Contains(r.ImportError, "credit") {
@@ -196,5 +196,36 @@ func TestTitleFromFilename(t *testing.T) {
 		if got := TitleFromFilename(in); got != want {
 			t.Errorf("%q = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestAutoSave(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	st, _ := store.Open(filepath.Join(dir, "db"))
+	defer st.Close()
+	q := NewQueue(st, dir, fakeExtractor{content: recipe.Content{Name: "Shakshuka", Authors: []string{"Melissa Clark"}}})
+
+	first, _ := q.Add(ctx, "a.pdf", []byte("%PDF-1.7"), "Sam", true)
+	q.process(ctx, first)
+	if r, _ := st.Get(ctx, first); r.Status != recipe.StatusSaved {
+		t.Fatalf("trusted import not saved: %+v", r)
+	}
+	// The same recipe again: it waits for review, saying why.
+	second, _ := q.Add(ctx, "b.pdf", []byte("%PDF-1.7"), "Sam", true)
+	q.process(ctx, second)
+	r, _ := st.Get(ctx, second)
+	if r.Status != recipe.StatusDraft || !strings.Contains(r.ImportError, "duplicate of “Shakshuka”") {
+		t.Errorf("duplicate saved or unexplained: %s %q", r.Status, r.ImportError)
+	}
+	// Without the flag, a read import waits.
+	q2 := NewQueue(st, dir, fakeExtractor{content: recipe.Content{Name: "Dal"}})
+	third, _ := q2.Add(ctx, "c.pdf", []byte("%PDF-1.7"), "Sam", false)
+	q2.process(ctx, third)
+	if r, _ := st.Get(ctx, third); r.Status != recipe.StatusDraft {
+		t.Errorf("untrusted import saved")
+	}
+	if saved, err := q2.SaveIfUnique(ctx, third); !saved || err != nil {
+		t.Errorf("save all: %v %v", saved, err)
 	}
 }

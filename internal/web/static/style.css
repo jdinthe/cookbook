@@ -474,3 +474,6 @@ a.chip:hover { border-color: var(--moss); }
   .pdf-pane object { display: none; }
   .review-link { padding: 6px; }
 }
+.trust { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .9rem; cursor: pointer; }
+.trust input { width: 18px; height: 18px; accent-color: var(--forest); }
+.save-all { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
