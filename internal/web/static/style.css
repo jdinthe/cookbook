@@ -487,10 +487,11 @@ a.chip:hover { border-color: var(--moss); }
 
 /* Lists */
 .new-list-form { display: flex; gap: 8px; margin: 0 0 20px; }
-.new-list-form input[type=text] { flex: 1; min-width: 0; }
+.new-list-form input[type=text] { flex: 1; min-width: 0; width: 0; } /* width 0: let flex size it, not the input's default */
 .add-list { margin-top: 12px; text-align: center; }
 .add-list > summary.button { display: inline-flex; }
-.add-list .menu-body { left: 50%; right: auto; transform: translateX(-50%); width: min(280px, calc(100vw - 32px)); z-index: 5; text-align: left; }
+.add-list .menu-body { left: 50%; right: auto; transform: translateX(-50%); width: min(280px, calc(100vw - 32px)); z-index: 5; text-align: left;
+  grid-template-columns: minmax(0, 1fr); }
 .list-toggle { display: flex; gap: 8px; align-items: center; width: 100%; padding: 8px 10px; border: 1px solid var(--line);
   border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .list-toggle:hover { border-color: var(--moss); }
@@ -501,9 +502,9 @@ a.chip:hover { border-color: var(--moss); }
 
 .list-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 32px; align-items: start; }
 .shopping-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.shopping h2, .list-side h2 { font-size: 1.15rem; margin: 0 0 8px; }
-.list-side h2 { margin-top: 24px; }
-.list-side h2:first-child { margin-top: 0; }
+.shopping h2, .list-side h2 { font-size: 1.15rem; margin: 0 0 12px; }
+.list-side { display: grid; gap: 32px; }
+.list-side > div { display: grid; gap: 32px; }
 .shop-section { font-family: var(--sans); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 22px 0 6px; }
 .shop-items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .shop-items li { border-bottom: 1px solid var(--line); }
@@ -525,9 +526,12 @@ a.chip:hover { border-color: var(--moss); }
 .list-recipes .placeholder span { font-size: 1rem; }
 .list-recipes .placeholder::after { display: none; }
 .list-recipes form { margin: 0; }
-.export, .list-manage { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.export, .list-manage { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.export [data-copy] { grid-column: 1 / -1; }
+.export .button, .list-manage .button { width: 100%; }
 .list-manage form { margin: 0; }
-.rename { flex-basis: 100%; order: 3; }
+.rename[open] { grid-column: 1 / -1; }
+.rename summary { width: 100%; }
 .rename[open] summary { margin-bottom: 8px; }
 .rename summary { list-style: none; display: inline-flex; }
 .rename summary::-webkit-details-marker { display: none; }
@@ -556,3 +560,4 @@ a.chip:hover { border-color: var(--moss); }
   .brand span { display: none; }
   .nav > a.button { padding-inline: 12px; }
 }
+.span-row { grid-column: 1 / -1; }

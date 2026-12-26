@@ -46,6 +46,7 @@
 
   <aside class="list-side">
     {{if .L.Recipes}}
+    <section>
     <h2>Recipes</h2>
     <ul class="list-recipes" role="list">
       {{range .L.Recipes}}
@@ -62,10 +63,12 @@
       </li>
       {{end}}
     </ul>
+    </section>
     {{end}}
 
     <div data-noprint>
       {{if .Sections}}
+      <section>
       <h2>Take it with you</h2>
       <div class="export">
         <button class="button" type="button" data-copy="/lists/{{.L.ID}}/list.md" hidden>Copy for Obsidian</button>
@@ -74,12 +77,14 @@
         <button class="button button-quiet" type="button" data-print>Print or PDF</button>
         <a class="button button-quiet" href="/lists/{{.L.ID}}/list.json">JSON</a>
       </div>
+      </section>
       {{end}}
 
+      <section>
       <h2>List</h2>
       <div class="list-manage">
         {{if .Done}}
-        <form method="post" action="/lists/{{.L.ID}}/clear">
+        <form method="post" action="/lists/{{.L.ID}}/clear" class="span-row">
           <button class="button button-quiet" type="submit">Uncheck everything</button>
         </form>
         {{end}}
@@ -94,6 +99,7 @@
           <button class="button button-danger" type="submit">Delete list</button>
         </form>
       </div>
+      </section>
     </div>
   </aside>
 </div>
