@@ -16,9 +16,15 @@
 {{end}}
 
 <form class="search" method="get" action="{{if .Cook}}/cooks/{{.Cook.Key}}{{else}}/{{end}}" role="search" data-autosubmit>
+  <div class="search-row">
   <div class="search-box">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input type="search" name="q" value="{{.Q}}" placeholder="Search recipes, cooks, ingredients…" aria-label="Search" autocomplete="off" {{if not .Recipes}}{{if not .Filtered}}disabled{{end}}{{end}}>
+  </div>
+  <nav class="view-toggle" aria-label="Layout">
+    <a href="{{.ViewURL.cards}}" title="Cards" {{if eq .View "cards"}}aria-current="true"{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg><span class="sr-only">Cards</span></a>
+    <a href="{{.ViewURL.rows}}" title="Rows" {{if eq .View "rows"}}aria-current="true"{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 10h16M2 16h16"/></svg><span class="sr-only">Rows</span></a>
+  </nav>
   </div>
   <div class="filters">
     {{if not .Cook}}
@@ -73,6 +79,22 @@
 {{end}}
 
 {{if .Recipes}}
+{{if eq .View "rows"}}
+<ul class="rows" role="list">
+  {{range .Recipes}}
+  <li>
+    <a class="row" href="/recipes/{{.ID}}/{{.Slug}}">
+      <span class="row-img">{{with .Cover}}<img src="{{thumb .}}" alt="" loading="lazy">{{else}}<span class="placeholder tone-{{tone .ID}}"><span>{{initials .Name}}</span></span>{{end}}</span>
+      <span class="row-main">
+        <span class="row-title">{{.Name}}</span>
+        <span class="byline">{{if .Authors}}{{.Byline}}{{else}}<span class="muted">Unknown cook</span>{{end}}{{if .Source}}<span class="dot">·</span><span class="muted">{{.Source}}</span>{{end}}</span>
+      </span>
+      {{if .Rating}}{{$n := .Rating}}<span class="stars stars-small" aria-label="Rated {{$n}} out of 5">{{range seq 1 5}}<span{{if le . $n}} class="on"{{end}}>★</span>{{end}}</span>{{end}}
+    </a>
+  </li>
+  {{end}}
+</ul>
+{{else}}
 <ul class="grid" role="list">
   {{range .Recipes}}
   <li>
@@ -90,6 +112,7 @@
   </li>
   {{end}}
 </ul>
+{{end}}
 {{else if .Filtered}}
 <div class="empty">
   <p class="empty-title">Nothing matches.</p>

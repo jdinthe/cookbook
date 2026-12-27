@@ -30,6 +30,27 @@ type homeData struct {
 	Sources  []store.Facet
 	Deleted  *recipe.Recipe // just deleted, for "Undo"
 	Filtered bool
+	View     string // "cards" or "rows"
+	ViewURL  map[string]string
+}
+
+const viewCookie = "view"
+
+// catalogView reads the saved card/row choice. A ?view= link saves a new
+// choice and redirects to the same page without it.
+func catalogView(w http.ResponseWriter, r *http.Request) (string, bool) {
+	if v := r.URL.Query().Get("view"); v != "" {
+		if v != "rows" {
+			v = "cards"
+		}
+		http.SetCookie(w, &http.Cookie{Name: viewCookie, Value: v, Path: "/", MaxAge: 400 * 24 * 3600, SameSite: http.SameSiteLaxMode})
+		http.Redirect(w, r, r.URL.Path+without(r.URL.Query(), "view"), http.StatusSeeOther)
+		return "", true
+	}
+	if c, err := r.Cookie(viewCookie); err == nil && c.Value == "rows" {
+		return "rows", false
+	}
+	return "cards", false
 }
 
 type chip struct {
@@ -38,6 +59,10 @@ type chip struct {
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
+	view, done := catalogView(w, r)
+	if done {
+		return
+	}
 	ctx := r.Context()
 	v := r.URL.Query()
 	q := store.Query{
@@ -51,7 +76,15 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	default:
 		q.MinRating, _ = strconv.Atoi(rating)
 	}
-	d := homeData{Query: v, Q: q.Text, Filters: map[string]string{}}
+	d := homeData{Query: v, Q: q.Text, Filters: map[string]string{}, View: view, ViewURL: map[string]string{}}
+	for _, name := range []string{"cards", "rows"} {
+		c := url.Values{}
+		for k, vs := range v {
+			c[k] = vs
+		}
+		c.Set("view", name)
+		d.ViewURL[name] = r.URL.Path + "?" + c.Encode()
+	}
 	var err error
 	if d.Cooks, err = s.Store.Cooks(ctx); err != nil {
 		s.fail(w, r, err)

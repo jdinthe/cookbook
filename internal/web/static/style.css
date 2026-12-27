@@ -220,6 +220,28 @@ p { margin: 0 0 .8em; }
 a.chip:hover { border-color: var(--moss); }
 .chip-button { cursor: pointer; font: inherit; font-size: .8rem; }
 
+.search-row { display: flex; gap: 10px; align-items: center; }
+.search-row .search-box { flex: 1; min-width: 0; }
+.view-toggle { display: flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); flex: none; }
+.view-toggle a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--muted); }
+.view-toggle a:hover { background: var(--surface-2); color: var(--text); }
+.view-toggle a[aria-current] { background: var(--sage); color: var(--text); }
+.view-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* Recipe rows */
+.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.rows li + li { border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; color: inherit; text-decoration: none; }
+.row:hover { background: var(--surface-2); }
+.row-img { flex: none; width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+.row-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.row-img .placeholder span { font-size: .95rem; }
+.row-img .placeholder::after { display: none; }
+.row-main { flex: 1; min-width: 0; display: grid; }
+.row-title { font-family: var(--serif); font-size: 1.05rem; line-height: 1.3; }
+.row .byline { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+.row .stars { flex: none; }
+
 /* Recipe grid */
 .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .card {
@@ -409,6 +431,7 @@ a.chip:hover { border-color: var(--moss); }
   .card-body { padding: 10px 11px 12px; }
   .card-title { font-size: 1rem; }
   .placeholder span { font-size: 1.8rem; }
+  .view-toggle a { width: 36px; height: 36px; }
   .recipe-body { grid-template-columns: 1fr; }
   .ingredients { position: static; }
   .editor fieldset, .editor .row-4 { grid-template-columns: 1fr; }
