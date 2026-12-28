@@ -242,6 +242,19 @@ a.chip:hover { border-color: var(--moss); }
 .row .byline { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
 .row .stars { flex: none; }
 
+/* Home */
+.home-search { margin-bottom: 28px; }
+.home { display: grid; gap: 36px 32px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-bottom: 12px; }
+.home-head h2 { margin: 0; }
+.home-tags { grid-column: 1 / -1; }
+.pick { height: auto; }
+.pick .card-img { aspect-ratio: 16 / 9; }
+.pick .card-body { padding: 18px 20px 20px; gap: 6px; }
+.pick .card-title { font-size: 1.6rem; }
+.pick .placeholder span { font-size: 4rem; }
+.pick-about { margin: 4px 0 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
 /* Recipe grid */
 .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .card {
@@ -420,7 +433,6 @@ a.chip:hover { border-color: var(--moss); }
   .masthead-row { gap: 8px; min-height: 56px; }
   .brand { font-size: 1.2rem; gap: 8px; }
   .nav { gap: 2px; }
-  .nav > a[href="/"] { display: none; }
   .nav > a:not(.button) { padding: 8px; }
   .button-on-dark { padding: 6px 12px; margin-inline: 4px 0; }
   .masthead .theme-toggle { display: none; }
@@ -433,6 +445,8 @@ a.chip:hover { border-color: var(--moss); }
   .placeholder span { font-size: 1.8rem; }
   .view-toggle a { width: 36px; height: 36px; }
   .recipe-body { grid-template-columns: 1fr; }
+  .home { grid-template-columns: minmax(0, 1fr); }
+  .pick .card-title { font-size: 1.35rem; }
   .ingredients { position: static; }
   .editor fieldset, .editor .row-4 { grid-template-columns: 1fr; }
   .editor .row-4 { grid-template-columns: 1fr 1fr; }
@@ -578,9 +592,15 @@ a.chip:hover { border-color: var(--moss); }
 }
 .new-list-form input[type=text]:focus { outline: 2px solid var(--moss); outline-offset: 0; border-color: transparent; }
 .small-form input[type=text] { padding: 6px 10px; }
-/* With Lists in the nav, small phones keep just the sprig as the home link. */
+/* Small phones: the sprig alone is the home link, and Add and Review shrink to "+" and the count. */
 @media (max-width: 440px) {
   .brand span { display: none; }
+  .nav-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .nav > a.button { padding-inline: 12px; }
+}
+@media (max-width: 374px) {
+  .nav { gap: 0; }
+  .nav > a:not(.button) { padding: 8px 4px; font-size: .9rem; }
+  .nav > a.button { padding-inline: 9px; }
 }
 .span-row { grid-column: 1 / -1; }

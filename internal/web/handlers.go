@@ -18,6 +18,46 @@ import (
 )
 
 type homeData struct {
+	Pick   *recipe.Recipe // a random one, nil when there are no recipes
+	Recent []*recipe.Recipe
+	Tags   []store.Facet
+}
+
+const homeRecent = 5
+
+// catalogParams are the query parameters that belong to the catalog. It used
+// to be the home page, so old links to /?tag=... still need to work.
+var catalogParams = []string{"q", "cook", "tag", "source", "rating", "sort", "view", "deleted"}
+
+// home suggests something to cook: a random recipe, the newest ones, and tags.
+func (s *Server) home(w http.ResponseWriter, r *http.Request) {
+	v := r.URL.Query()
+	for _, p := range catalogParams {
+		if v.Has(p) {
+			http.Redirect(w, r, "/recipes?"+r.URL.RawQuery, http.StatusSeeOther)
+			return
+		}
+	}
+	ctx := r.Context()
+	var d homeData
+	var err error
+	not, _ := strconv.ParseInt(v.Get("not"), 10, 64)
+	if d.Pick, err = s.Store.Random(ctx, not); err != nil && !errors.Is(err, store.ErrNotFound) {
+		s.fail(w, r, err)
+		return
+	}
+	if d.Recent, _, err = s.Store.Search(ctx, store.Query{Limit: homeRecent}); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if d.Tags, err = s.Store.Tags(ctx); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "home", "", d)
+}
+
+type catalogData struct {
 	Recipes  []*recipe.Recipe
 	Total    int
 	Query    url.Values
@@ -58,7 +98,8 @@ type chip struct {
 	Remove string // link without this filter
 }
 
-func (s *Server) home(w http.ResponseWriter, r *http.Request) {
+// catalog lists recipes, with search and filters. It also serves cooks' pages.
+func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
 	view, done := catalogView(w, r)
 	if done {
 		return
@@ -76,7 +117,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	default:
 		q.MinRating, _ = strconv.Atoi(rating)
 	}
-	d := homeData{Query: v, Q: q.Text, Filters: map[string]string{}, View: view, ViewURL: map[string]string{}}
+	d := catalogData{Query: v, Q: q.Text, Filters: map[string]string{}, View: view, ViewURL: map[string]string{}}
 	for _, name := range []string{"cards", "rows"} {
 		c := url.Values{}
 		for k, vs := range v {
@@ -149,7 +190,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 			d.Deleted = rec
 		}
 	}
-	s.render(w, r, http.StatusOK, "home", title, d)
+	s.render(w, r, http.StatusOK, "recipes", title, d)
 }
 
 func without(v url.Values, keys ...string) string {
@@ -361,7 +402,7 @@ func (s *Server) deleteRecipe(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, withMsg("/review", "flash", "Discarded “"+rec.Name+"”."), http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/?deleted=%d", id), http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/recipes?deleted=%d", id), http.StatusSeeOther)
 }
 
 func (s *Server) restoreRecipe(w http.ResponseWriter, r *http.Request) {

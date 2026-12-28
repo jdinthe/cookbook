@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -165,5 +166,29 @@ func TestBackup(t *testing.T) {
 	defer c.Close()
 	if got, _, _ := c.Search(ctx, Query{Text: "soup"}); len(got) != 1 {
 		t.Error("backup missing the recipe")
+	}
+}
+
+func TestRandom(t *testing.T) {
+	s, ctx := open(t), context.Background()
+	if _, err := s.Random(ctx, 0); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("empty store: %v", err)
+	}
+	add := func(name, status string) int64 {
+		id, err := s.Create(ctx, &recipe.Recipe{Content: recipe.Content{Name: name}, Status: status})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	only := add("Soup", recipe.StatusSaved)
+	add("Draft", recipe.StatusDraft)
+	if err := s.Delete(ctx, add("Trashed", recipe.StatusSaved)); err != nil {
+		t.Fatal(err)
+	}
+	for range 20 {
+		if r, err := s.Random(ctx, only); err != nil || r.ID != only {
+			t.Fatalf("got %v, %v; want the only saved recipe", r, err)
+		}
 	}
 }

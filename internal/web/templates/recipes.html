@@ -1,0 +1,122 @@
+{{define "content"}}{{with .Data}}
+{{if .Deleted}}
+<form class="notice notice-ok undo" method="post" action="/recipes/{{.Deleted.ID}}/restore">
+  <span>Deleted <strong>{{.Deleted.Name}}</strong>.</span>
+  <input type="hidden" name="next" value="/recipes/{{.Deleted.ID}}">
+  <button class="link" type="submit">Undo</button>
+</form>
+{{end}}
+
+{{if .Cook}}
+<section class="cook-head">
+  <p class="eyebrow"><a href="/cooks">Cooks</a></p>
+  <h1>{{.Cook.Name}}</h1>
+  <p class="muted">{{plural .Cook.Count "recipe" "recipes"}}</p>
+</section>
+{{end}}
+
+<form class="search" method="get" action="{{if .Cook}}/cooks/{{.Cook.Key}}{{else}}/recipes{{end}}" role="search" data-autosubmit>
+  <div class="search-row">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" name="q" value="{{.Q}}" placeholder="Search recipes, cooks, ingredients…" aria-label="Search" autocomplete="off" {{if not .Recipes}}{{if not .Filtered}}disabled{{end}}{{end}}>
+  </div>
+  <nav class="view-toggle" aria-label="Layout">
+    <a href="{{.ViewURL.cards}}" title="Cards" {{if eq .View "cards"}}aria-current="true"{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg><span class="sr-only">Cards</span></a>
+    <a href="{{.ViewURL.rows}}" title="Rows" {{if eq .View "rows"}}aria-current="true"{{end}}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h16M2 10h16M2 16h16"/></svg><span class="sr-only">Rows</span></a>
+  </nav>
+  </div>
+  <div class="filters">
+    {{if not .Cook}}
+    <label><span class="sr-only">Cook</span>
+      <select name="cook">
+        <option value="">Any cook</option>
+        {{range .Cooks}}<option value="{{.Key}}" {{if eq .Key ($.Data.Query.Get "cook")}}selected{{end}}>{{.Name}} ({{.Count}})</option>{{end}}
+      </select>
+    </label>
+    {{end}}
+    <label><span class="sr-only">Tag</span>
+      <select name="tag">
+        <option value="">Any tag</option>
+        {{range .Tags}}<option value="{{.Key}}" {{if eq .Key ($.Data.Query.Get "tag")}}selected{{end}}>{{.Name}} ({{.Count}})</option>{{end}}
+      </select>
+    </label>
+    <label><span class="sr-only">Source</span>
+      <select name="source">
+        <option value="">Any source</option>
+        {{range .Sources}}<option value="{{.Key}}" {{if eq .Key ($.Data.Query.Get "source")}}selected{{end}}>{{.Name}} ({{.Count}})</option>{{end}}
+      </select>
+    </label>
+    <label><span class="sr-only">Rating</span>
+      <select name="rating">
+        {{$r := .Query.Get "rating"}}
+        <option value="">Any rating</option>
+        <option value="5" {{if eq $r "5"}}selected{{end}}>★★★★★</option>
+        <option value="4" {{if eq $r "4"}}selected{{end}}>★★★★ and up</option>
+        <option value="3" {{if eq $r "3"}}selected{{end}}>★★★ and up</option>
+        <option value="unrated" {{if eq $r "unrated"}}selected{{end}}>Not rated yet</option>
+      </select>
+    </label>
+    <label><span class="sr-only">Sort</span>
+      <select name="sort">
+        {{$s := .Query.Get "sort"}}
+        <option value="">{{if .Cook}}A–Z{{else}}Newest{{end}}</option>
+        {{if .Cook}}<option value="recent" {{if eq $s "recent"}}selected{{end}}>Newest</option>{{else}}<option value="name" {{if eq $s "name"}}selected{{end}}>A–Z</option>{{end}}
+        {{if not .Cook}}<option value="cook" {{if eq $s "cook"}}selected{{end}}>By cook</option>{{end}}
+        <option value="rating" {{if eq $s "rating"}}selected{{end}}>Best rated</option>
+      </select>
+    </label>
+    <noscript><button class="button" type="submit">Search</button></noscript>
+  </div>
+</form>
+
+{{if .Filtered}}
+<div class="results-bar">
+  <span class="muted">{{plural .Total "recipe" "recipes"}}{{if .Q}} for “{{.Q}}”{{end}}</span>
+  {{range .Active}}<a class="chip" href="{{.Remove}}" title="Remove this filter">{{.Label}} <span aria-hidden="true">×</span></a>{{end}}
+  <a class="muted small" href="{{if .Cook}}/cooks/{{.Cook.Key}}{{else}}/recipes{{end}}">Clear</a>
+</div>
+{{end}}
+
+{{if .Recipes}}
+{{if eq .View "rows"}}
+<ul class="rows" role="list">
+  {{range .Recipes}}
+  <li>
+    {{template "recipe-row" .}}
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<ul class="grid" role="list">
+  {{range .Recipes}}
+  <li>
+    <a class="card" href="/recipes/{{.ID}}/{{.Slug}}">
+      <div class="card-img">
+        {{with .Cover}}<img src="{{thumb .}}" alt="" loading="lazy" width="{{.Width}}" height="{{.Height}}">
+        {{else}}<div class="placeholder tone-{{tone .ID}}"><span>{{initials .Name}}</span></div>{{end}}
+      </div>
+      <div class="card-body">
+        <h2 class="card-title">{{.Name}}</h2>
+        <p class="byline">{{if .Authors}}{{.Byline}}{{else}}<span class="muted">Unknown cook</span>{{end}}{{if .Source}}<span class="dot">·</span><span class="muted">{{.Source}}</span>{{end}}</p>
+        {{if .Rating}}{{$n := .Rating}}<p class="stars stars-small" aria-label="Rated {{$n}} out of 5">{{range seq 1 5}}<span{{if le . $n}} class="on"{{end}}>★</span>{{end}}</p>{{end}}
+      </div>
+    </a>
+  </li>
+  {{end}}
+</ul>
+{{end}}
+{{else if .Filtered}}
+<div class="empty">
+  <p class="empty-title">Nothing matches.</p>
+  <p class="muted">Try fewer words, or <a href="{{if .Cook}}/cooks/{{.Cook.Key}}{{else}}/recipes{{end}}">clear the filters</a>.</p>
+</div>
+{{else}}
+<div class="empty">
+  <svg class="empty-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="/static/icon.svg#sprig"/></svg>
+  <p class="empty-title">The cookbook is empty.</p>
+  <p class="muted">Add the first recipe by hand, or import a PDF.</p>
+  <p><a class="button" href="/recipes/new">Add a recipe</a></p>
+</div>
+{{end}}
+{{end}}{{end}}

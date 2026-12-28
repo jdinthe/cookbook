@@ -150,10 +150,10 @@ func TestRecipeLifecycle(t *testing.T) {
 	}
 
 	// Search and the cook's page.
-	if !strings.Contains(e.get("/?q=feta").Body.String(), "Shakshuka With Feta") {
+	if !strings.Contains(e.get("/recipes?q=feta").Body.String(), "Shakshuka With Feta") {
 		t.Error("search missed the recipe")
 	}
-	if strings.Contains(e.get("/?q=lasagna").Body.String(), "Shakshuka With Feta") {
+	if strings.Contains(e.get("/recipes?q=lasagna").Body.String(), "Shakshuka With Feta") {
 		t.Error("search matched the wrong recipe")
 	}
 	if c := e.get("/cooks/melissa-clark"); c.Code != 200 || !strings.Contains(c.Body.String(), "Shakshuka") {
@@ -198,17 +198,17 @@ func TestRecipeLifecycle(t *testing.T) {
 	}
 
 	// Delete, undo.
-	if rec := e.post("/recipes/1/delete", nil); rec.Header().Get("Location") != "/?deleted=1" {
+	if rec := e.post("/recipes/1/delete", nil); rec.Header().Get("Location") != "/recipes?deleted=1" {
 		t.Errorf("delete: %s", rec.Header().Get("Location"))
 	}
-	if !strings.Contains(e.get("/?deleted=1").Body.String(), "Undo") {
+	if !strings.Contains(e.get("/recipes?deleted=1").Body.String(), "Undo") {
 		t.Error("no undo after delete")
 	}
 	if !strings.Contains(e.get("/trash").Body.String(), "Shakshuka") {
 		t.Error("not in trash")
 	}
 	e.post("/recipes/1/restore", nil)
-	if !strings.Contains(e.get("/").Body.String(), "Shakshuka") {
+	if !strings.Contains(e.get("/recipes").Body.String(), "Shakshuka") {
 		t.Error("not restored")
 	}
 }
@@ -356,11 +356,11 @@ func TestImportFlow(t *testing.T) {
 	if pdf := e.get("/recipes/1/original.pdf"); pdf.Code != 200 || !strings.HasPrefix(pdf.Body.String(), "%PDF") {
 		t.Errorf("original: %d", pdf.Code)
 	}
-	if strings.Contains(e.get("/").Body.String(), "Shakshuka With Feta</h2>") {
+	if strings.Contains(e.get("/recipes").Body.String(), "Shakshuka With Feta</h2>") {
 		t.Error("draft listed before review")
 	}
 	e.post("/recipes/1", url.Values{"name": {"Shakshuka With Feta"}, "authors": {"Melissa Clark"}})
-	if !strings.Contains(e.get("/").Body.String(), "Shakshuka With Feta</h2>") {
+	if !strings.Contains(e.get("/recipes").Body.String(), "Shakshuka With Feta</h2>") {
 		t.Error("saved import not in the cookbook")
 	}
 }
@@ -430,7 +430,7 @@ func TestDiscardDrafts(t *testing.T) {
 	if trash := e.get("/trash").Body.String(); !strings.Contains(trash, "Restore") {
 		t.Error("discarded drafts not in the trash")
 	}
-	if !strings.Contains(e.get("/").Body.String(), "Shakshuka With Feta</h2>") {
+	if !strings.Contains(e.get("/recipes").Body.String(), "Shakshuka With Feta</h2>") {
 		t.Error("the saved recipe was discarded")
 	}
 }

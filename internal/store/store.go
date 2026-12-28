@@ -285,6 +285,21 @@ func (s *Store) Get(ctx context.Context, id int64) (*recipe.Recipe, error) {
 	return r, nil
 }
 
+// Random picks a saved recipe. It avoids the one with id not, unless that's
+// the only one, so asking again always turns up something new.
+func (s *Store) Random(ctx context.Context, not int64) (*recipe.Recipe, error) {
+	var id int64
+	err := s.db.QueryRowContext(ctx, `SELECT id FROM recipes WHERE deleted_at IS NULL AND status = ?
+		ORDER BY id = ?, random() LIMIT 1`, recipe.StatusSaved, not).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.Get(ctx, id)
+}
+
 // SetRating sets a recipe's rating: 1-5, or 0 to clear it.
 func (s *Store) SetRating(ctx context.Context, id int64, rating int) error {
 	if rating < 0 || rating > 5 {

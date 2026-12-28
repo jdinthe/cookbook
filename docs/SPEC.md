@@ -138,8 +138,10 @@ A blank form.
 
 ## Browsing and search
 
-- **Home:** a search box, filter chips (Cook, Tag, Source) and a grid of
-  cards. Each card shows the photo or a placeholder, the title and the cook.
+- **Home:** a search box, a random recipe for ideas, the five newest recipes,
+  and every tag.
+- **Recipes** (`/recipes`): a search box, filter chips (Cook, Tag, Source) and
+  a grid of cards. Each card shows the photo or a placeholder, the title and the cook.
   - Each card also shows its star rating.
   - Sort by recently added (the default), A–Z, cook, or rating.
   - A filter for minimum rating (for example 4★ and up), and one for

@@ -11,7 +11,7 @@
     <h1 class="recipe-title">{{.Name}}</h1>
     <p class="recipe-byline">
       {{if .Authors}}By {{range $i, $a := .Authors}}{{if $i}}{{if eq $i (len (slice $.Data.R.Authors 1))}} and {{else}}, {{end}}{{end}}<a href="/cooks/{{key $a}}">{{$a}}</a>{{end}}{{else}}<span class="muted">Unknown cook</span>{{end}}
-      {{if .Source}}<span class="dot">·</span><a class="muted" href="/?source={{key .Source}}">{{.Source}}</a>{{end}}
+      {{if .Source}}<span class="dot">·</span><a class="muted" href="/recipes?source={{key .Source}}">{{.Source}}</a>{{end}}
     </p>
     <form class="rating" method="post" action="/recipes/{{.ID}}/rating" data-rating="{{.Rating}}">
       <input type="hidden" name="next" value="/recipes/{{.ID}}/{{.Slug}}">
@@ -88,7 +88,7 @@
   {{end}}
 
   <footer class="recipe-foot">
-    {{if .Tags}}<p class="tags">{{range .Tags}}<a class="chip" href="/?tag={{key .}}">#{{.}}</a>{{end}}</p>{{end}}
+    {{if .Tags}}<p class="tags">{{range .Tags}}<a class="chip" href="/recipes?tag={{key .}}">#{{.}}</a>{{end}}</p>{{end}}
     <p class="muted small">
       {{with .URL}}Original: <a href="{{.}}" rel="noreferrer">{{hostOf .}}</a> · {{end}}
       {{if .Original}}<a href="/recipes/{{.ID}}/original.pdf">Imported PDF</a> · {{end}}

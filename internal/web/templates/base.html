@@ -23,11 +23,11 @@
       <span>Cookbook</span>
     </a>
     <nav class="nav">
-      <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Recipes</a>
+      <a href="/recipes" {{if under .Path "/recipes"}}aria-current="page"{{end}}>Recipes</a>
       <a href="/cooks" {{if eq .Path "/cooks"}}aria-current="page"{{end}}>Cooks</a>
       <a href="/lists" {{if under .Path "/lists"}}aria-current="page"{{end}}>Lists</a>
-      {{if .Review}}<a class="review-link" href="/review" {{if eq .Path "/review"}}aria-current="page"{{end}}>Review <span class="count">{{.Review}}</span></a>{{end}}
-      <a class="button button-on-dark" href="/import">+ Add</a>
+      {{if .Review}}<a class="review-link" href="/review" title="Review" {{if eq .Path "/review"}}aria-current="page"{{end}}><span class="nav-word">Review</span> <span class="count">{{.Review}}</span></a>{{end}}
+      <a class="button button-on-dark" href="/import" aria-label="Add a recipe">+<span class="nav-word">Add</span></a>
       <button class="icon-button theme-toggle" type="button" data-theme-toggle title="Theme" aria-label="Switch light or dark theme">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/><path class="moon" d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
       </button>
@@ -54,3 +54,13 @@
 <footer class="wrap footer muted small">Cookbook {{.Version}}</footer>
 </body>
 </html>{{end}}
+
+{{/* One recipe in a .rows list. */}}
+{{define "recipe-row"}}<a class="row" href="/recipes/{{.ID}}/{{.Slug}}">
+  <span class="row-img">{{with .Cover}}<img src="{{thumb .}}" alt="" loading="lazy">{{else}}<span class="placeholder tone-{{tone .ID}}"><span>{{initials .Name}}</span></span>{{end}}</span>
+  <span class="row-main">
+    <span class="row-title">{{.Name}}</span>
+    <span class="byline">{{if .Authors}}{{.Byline}}{{else}}<span class="muted">Unknown cook</span>{{end}}{{if .Source}}<span class="dot">·</span><span class="muted">{{.Source}}</span>{{end}}</span>
+  </span>
+  {{if .Rating}}{{$n := .Rating}}<span class="stars stars-small" aria-label="Rated {{$n}} out of 5">{{range seq 1 5}}<span{{if le . $n}} class="on"{{end}}>★</span>{{end}}</span>{{end}}
+</a>{{end}}

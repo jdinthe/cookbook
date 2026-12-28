@@ -86,6 +86,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /logout", s.logout)
 
 	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /recipes", s.catalog)
 	mux.HandleFunc("GET /import", s.importPage)
 	mux.HandleFunc("POST /import", s.importPDFs)
 	mux.HandleFunc("GET /review", s.review)
@@ -107,7 +108,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /photos/{id}/move", s.movePhoto)
 	mux.HandleFunc("GET /photos/{file}", s.photoFile)
 	mux.HandleFunc("GET /cooks", s.cooks)
-	mux.HandleFunc("GET /cooks/{key}", s.home)
+	mux.HandleFunc("GET /cooks/{key}", s.catalog)
 	mux.HandleFunc("GET /trash", s.trash)
 	mux.HandleFunc("GET /lists", s.lists)
 	mux.HandleFunc("POST /lists", s.createList)

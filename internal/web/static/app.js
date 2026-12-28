@@ -8,9 +8,10 @@
     // Messages: close with the ×; "saved" ones also go after 5 seconds. Drop them
     // from the address so a reload doesn't show them again.
     const url = new URL(location.href);
-    if (url.searchParams.has("flash") || url.searchParams.has("error")) {
+    if (["flash", "error", "not"].some((p) => url.searchParams.has(p))) {
       url.searchParams.delete("flash");
       url.searchParams.delete("error");
+      url.searchParams.delete("not"); // home page: the pick to skip this time
       history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
     }
     const dismiss = (n) => {

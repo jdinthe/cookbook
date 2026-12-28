@@ -13,13 +13,13 @@ func TestCatalogView(t *testing.T) {
 		t.Fatalf("create: %d %s", rec.Code, rec.Body)
 	}
 
-	if html := e.get("/").Body.String(); !strings.Contains(html, `class="grid"`) || strings.Contains(html, `class="rows"`) {
+	if html := e.get("/recipes").Body.String(); !strings.Contains(html, `class="grid"`) || strings.Contains(html, `class="rows"`) {
 		t.Fatal("cards should be the default")
 	}
 
 	// Choosing rows saves a cookie and returns to the page without ?view.
-	rec := e.get("/?tag=eggs&view=rows")
-	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/?tag=eggs" {
+	rec := e.get("/recipes?tag=eggs&view=rows")
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/recipes?tag=eggs" {
 		t.Fatalf("choose rows: %d %q", rec.Code, rec.Header().Get("Location"))
 	}
 	cookies := rec.Result().Cookies()
@@ -27,17 +27,17 @@ func TestCatalogView(t *testing.T) {
 		t.Fatalf("cookie: %v", cookies)
 	}
 
-	req, _ := http.NewRequest("GET", "/", nil)
+	req, _ := http.NewRequest("GET", "/recipes", nil)
 	req.AddCookie(cookies[0])
 	html := e.do(req).Body.String()
 	if !strings.Contains(html, `class="rows"`) || !strings.Contains(html, `class="row-title">Shakshuka<`) {
 		t.Fatalf("rows view not shown:\n%s", html)
 	}
-	if !strings.Contains(html, `href="/?view=cards"`) {
+	if !strings.Contains(html, `href="/recipes?view=cards"`) {
 		t.Fatal("missing the link back to cards")
 	}
 
-	if rec := e.get("/?view=bogus"); rec.Result().Cookies()[0].Value != "cards" {
+	if rec := e.get("/recipes?view=bogus"); rec.Result().Cookies()[0].Value != "cards" {
 		t.Fatal("unknown views should fall back to cards")
 	}
 }
