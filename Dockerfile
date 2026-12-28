@@ -8,7 +8,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /out/cookbook .
 
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates tini \
+RUN apk add --no-cache ca-certificates poppler-utils tini \
  && adduser -D -H -u 1000 cookbook \
  && mkdir /data && chown cookbook /data
 COPY --from=build /out/cookbook /usr/local/bin/cookbook

@@ -123,8 +123,9 @@ or `null` for not rated yet. It is not emitted as schema.org
 - iPhones usually convert HEIC photos to JPEG when uploading through a
   browser. If one still arrives as HEIC, the upload is rejected with a clear
   message; v1 does not convert HEIC.
-- Imported drafts have no photo. Pulling the photo out of the PDF is listed
-  under Future.
+- An import takes the largest photo in the PDF as the cover, using `pdfimages`
+  from poppler-utils. It skips author headshots, banners and full-page scans.
+  Many NYT printouts have no photo.
 
 ### URL (secondary)
 
@@ -251,9 +252,6 @@ The routes are for logged-in users unless a token is noted.
 - The backlog is tens of PDFs, so a simple queue is enough.
 
 ## Future
-
-- Pull the photo out of the PDF automatically when there is one, using
-  `pdfimages` from poppler-utils in the image, and offer it as the cover.
 
 - **More by this cook,** with more depth: a cook profile with a photo and a
   link to their NYT page, and suggestions on the recipe page.

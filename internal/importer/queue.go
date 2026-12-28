@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/jdinthe/cookbook/internal/pdfimage"
 	"github.com/jdinthe/cookbook/internal/recipe"
 	"github.com/jdinthe/cookbook/internal/store"
 )
@@ -30,12 +31,18 @@ type Queue struct {
 	dir     string // originals folder
 	extract Extractor
 	wake    chan struct{}
+
+	// SavePhoto adds an image to a recipe. Set it before Run; while it's nil,
+	// photos in PDFs are ignored.
+	SavePhoto func(ctx context.Context, recipeID int64, data []byte) error
+	// findPhoto returns the dish photo in a PDF, or nil if there isn't one.
+	findPhoto func(ctx context.Context, path string) ([]byte, error)
 }
 
 // NewQueue makes a queue. extract may be nil, in which case imports are
 // refused (no API key configured).
 func NewQueue(st *store.Store, dataDir string, extract Extractor) *Queue {
-	return &Queue{store: st, dir: filepath.Join(dataDir, "originals"), extract: extract, wake: make(chan struct{}, 1)}
+	return &Queue{store: st, dir: filepath.Join(dataDir, "originals"), extract: extract, wake: make(chan struct{}, 1), findPhoto: pdfimage.Cover}
 }
 
 // Enabled reports whether PDFs can be imported.
@@ -156,6 +163,10 @@ func (q *Queue) process(ctx context.Context, id int64) {
 		fail(err)
 		return
 	}
+	// A recipe is still worth having without its photo.
+	if _, err := q.PhotoFromPDF(ctx, id); err != nil {
+		log.Warn("no photo taken from the PDF", "err", err)
+	}
 	q.store.SetImport(ctx, id, recipe.ImportReady, "")
 	log.Info("imported", "name", c.Name, "cook", c.Byline(), "seconds", int(time.Since(start).Seconds()))
 	if r.AutoSave {
@@ -163,6 +174,29 @@ func (q *Queue) process(ctx context.Context, id int64) {
 			log.Error("saving without review", "err", err)
 		}
 	}
+}
+
+// PhotoFromPDF adds the dish photo in a recipe's PDF to the recipe, unless it
+// already has photos. It reports whether it added one.
+func (q *Queue) PhotoFromPDF(ctx context.Context, id int64) (bool, error) {
+	if q.SavePhoto == nil {
+		return false, nil
+	}
+	r, err := q.store.Get(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if r.Original == "" || len(r.Photos) > 0 || r.DeletedAt != nil {
+		return false, nil
+	}
+	data, err := q.findPhoto(ctx, filepath.Join(q.dir, filepath.Base(r.Original)))
+	if err != nil || data == nil {
+		return false, err
+	}
+	if err := q.SavePhoto(ctx, id, data); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // SaveIfUnique saves a read draft into the cookbook without review, unless

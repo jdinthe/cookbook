@@ -19,6 +19,11 @@ Data lives in `./dev-data`. To start over, delete that folder.
 To try PDF import locally, export `ANTHROPIC_API_KEY` before running
 `docker compose up`. The compose file passes it through.
 
+Imports also take the dish photo from the PDF when there is one. (NYT Cooking's
+print view usually leaves it out.) This needs `poppler-utils`, which the image
+includes. To do the same for recipes imported earlier that have no photo, run
+`cookbook photos`, or `cookbook photos 12 34` for particular recipes.
+
 ## Settings
 
 Settings are read from environment variables. The full list is at the top of

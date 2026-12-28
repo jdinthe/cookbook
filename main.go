@@ -4,6 +4,7 @@
 //
 //	cookbook [serve]        run the web app
 //	cookbook backup <file>  write a consistent copy of the database to <file>
+//	cookbook photos [id...] add photos found in the PDFs of recipes that have none
 //	cookbook seed           add demo recipes (only with COOKBOOK_DEV_USER set)
 //	cookbook health         exit 0 if the server on COOKBOOK_LISTEN answers
 //	cookbook version
@@ -37,6 +38,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -44,6 +46,7 @@ import (
 
 	"github.com/jdinthe/cookbook/internal/auth"
 	"github.com/jdinthe/cookbook/internal/importer"
+	"github.com/jdinthe/cookbook/internal/pdfimage"
 	"github.com/jdinthe/cookbook/internal/store"
 	"github.com/jdinthe/cookbook/internal/web"
 )
@@ -75,13 +78,13 @@ func run(cmd string, args []string) error {
 		fmt.Println(version)
 		return nil
 	case "help", "-h", "--help":
-		fmt.Println("usage: cookbook [serve|backup <file>|seed|health|version]; settings: see https://github.com/jdinthe/cookbook")
+		fmt.Println("usage: cookbook [serve|backup <file>|photos [id...]|seed|health|version]; settings: see https://github.com/jdinthe/cookbook")
 		return nil
 	case "health":
 		return health()
-	case "serve", "backup", "seed":
+	case "serve", "backup", "photos", "seed":
 	default:
-		return fmt.Errorf("unknown command %q (serve, backup, seed, health, version)", cmd)
+		return fmt.Errorf("unknown command %q (serve, backup, photos, seed, health, version)", cmd)
 	}
 
 	dataDir := env("COOKBOOK_DATA", "/data")
@@ -143,6 +146,11 @@ func run(cmd string, args []string) error {
 		return err
 	}
 
+	queue.SavePhoto = srv.AddPhoto
+
+	if cmd == "photos" {
+		return addPhotos(ctx, st, queue, args)
+	}
 	if cmd == "seed" {
 		if !a.Dev() {
 			return errors.New("seed only runs with COOKBOOK_DEV_USER set: it adds made-up recipes")
@@ -174,6 +182,50 @@ func run(cmd string, args []string) error {
 	sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return hs.Shutdown(sctx)
+}
+
+// addPhotos takes photos from the PDFs of recipes imported earlier: the given
+// recipes, or every saved one. Recipes that have a photo are left alone.
+func addPhotos(ctx context.Context, st *store.Store, queue *importer.Queue, args []string) error {
+	var ids []int64
+	for _, a := range args {
+		id, err := strconv.ParseInt(a, 10, 64)
+		if err != nil {
+			return fmt.Errorf("%q isn't a recipe number; usage: cookbook photos [id...]", a)
+		}
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		list, _, err := st.Search(ctx, store.Query{})
+		if err != nil {
+			return err
+		}
+		for _, r := range list {
+			ids = append(ids, r.ID)
+		}
+	}
+	added, failed := 0, 0
+	for _, id := range ids {
+		ok, err := queue.PhotoFromPDF(ctx, id)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if errors.Is(err, pdfimage.ErrNoTools) {
+			return err
+		}
+		if err != nil {
+			failed++
+			fmt.Printf("recipe %d: %v\n", id, err)
+		} else if ok {
+			added++
+			fmt.Printf("recipe %d: photo added\n", id)
+		}
+	}
+	fmt.Printf("checked %d, added %d, failed %d\n", len(ids), added, failed)
+	if failed > 0 {
+		return errors.New("some PDFs couldn't be checked")
+	}
+	return nil
 }
 
 // sessionKey is COOKBOOK_SESSION_KEY, or a random key kept in the database

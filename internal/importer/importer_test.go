@@ -229,3 +229,47 @@ func TestAutoSave(t *testing.T) {
 		t.Errorf("save all: %v %v", saved, err)
 	}
 }
+
+func TestPhotoFromPDF(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	st, _ := store.Open(filepath.Join(dir, "db"))
+	defer st.Close()
+	q := NewQueue(st, dir, fakeExtractor{content: recipe.Content{Name: "Shakshuka"}})
+	found, findErr := []byte("photo"), error(nil)
+	q.findPhoto = func(context.Context, string) ([]byte, error) { return found, findErr }
+	q.SavePhoto = func(ctx context.Context, id int64, data []byte) error {
+		if string(data) != "photo" {
+			t.Errorf("saved %q", data)
+		}
+		_, err := st.AddPhoto(ctx, id, 3, 2)
+		return err
+	}
+	photos := func(id int64) int {
+		r, err := st.Get(ctx, id)
+		if err != nil || r.ImportState != recipe.ImportReady {
+			t.Fatalf("not imported: %+v %v", r, err)
+		}
+		return len(r.Photos)
+	}
+
+	id, _ := q.Add(ctx, "a.pdf", []byte("%PDF-1.7"), "Sam", false)
+	q.process(ctx, id)
+	if n := photos(id); n != 1 {
+		t.Errorf("%d photos after import", n)
+	}
+	if added, err := q.PhotoFromPDF(ctx, id); added || err != nil {
+		t.Errorf("second photo added: %v %v", added, err)
+	}
+
+	// No photo, or a broken one, doesn't stop the import.
+	found = nil
+	id, _ = q.Add(ctx, "b.pdf", []byte("%PDF-1.7"), "Sam", false)
+	q.process(ctx, id)
+	findErr = errors.New("broken")
+	id2, _ := q.Add(ctx, "c.pdf", []byte("%PDF-1.7"), "Sam", false)
+	q.process(ctx, id2)
+	if photos(id)+photos(id2) != 0 {
+		t.Error("photo from nowhere")
+	}
+}
